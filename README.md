@@ -15,7 +15,7 @@
 * read/test:了解netCDF4数据内容的一些尝试
 * yearly_averages:处理得到的年平均气象数据
 ### files
-*使用到的部分数据，包括shp、气象数据等*
+*使用到的部分数据，包括研究区shp文件、气象数据等*
 ### midfunction
 *用于处理遥感数据的方法，包括四种融合算法、遥感图像预处理、气象数据处理等文件*
 * single.py:单条遥感数据处理用到的一些方法，包括modis/landsat
