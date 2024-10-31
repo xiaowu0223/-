@@ -18,5 +18,5 @@
 *使用到的部分数据，包括研究区shp文件、气象数据等*
 ### midfunction
 *用于处理遥感数据的方法，包括四种融合算法、遥感图像预处理、气象数据处理等文件*
-* single.py:单条遥感数据处理用到的一些方法，包括modis/landsat
-* batch_processing.py:遥感数据批处理用到的方法
+* single.py:单条遥感数据处理，包括modis/landsat
+* batch_processing.py:遥感数据批处理
