@@ -6,7 +6,6 @@ import time
 import numpy as np
 from palettable.colorbrewer import diverging
 
-
 # 脚本目的:批量读取tif文件并进行几何校正,定标和投影转换,裁剪
 # 第一个函数:批量读取文件夹中hdf格式的modis产品数据并进行几何校正(WGS84)
 
@@ -173,7 +172,7 @@ def cut(tifFloder, saveFloder, shpFile):
                                cutlineDSName=shpFile,
                                cropToCutline=True,
                                srcNodata=-2,
-                               dstNodata=-99)
+                               dstNodata=-2)
             print('{filename} deal end '.format(filename=outName))
             del cut_ds
 
@@ -184,42 +183,42 @@ def match(outputfilePath, inputfilePath1, inputfilePath2):
     for i in range(len(inputfileList1)):
         gdal.Warp(outputfilePath + '/' + inputfileList1[i].split('.')[0]+'.LST_Day_1km.tif',
                   [inputfilePath1 + '/' + inputfileList1[i], inputfilePath2 + '/' + inputfileList2[i]], options=[])
-#
-# start = time.time()
-#
-# readHdfWithGeo(r'D:\modisdata\MOD11A2\orihdf\h26v05',
-#                r'D:\modisdata\MOD11A2\re_1\h26v05')
-# end = time.time()
-# print('deal spend: {s} s'.format(s=end - start))
-#
-# 裁剪
+
 start = time.time()
-cut(r'D:\modisdata\MOD11A2\a',
-    r'D:\modisdata\MOD11A2',
-    # r'F:\data\shpfile\maduo_outline.shp')
-    r'F:\data\shpfile\waternull.shp')
-    # r'D:\rh\shpfile\maduo_jv.shp')
+
+readHdfWithGeo(r'F:\modisdata\test\ori\h25v05',
+               r'F:\modisdata\test\re_1\h25v05')
 end = time.time()
 print('deal spend: {s} s'.format(s=end - start))
 
+# # 裁剪
 # start = time.time()
-# cal(r'D:\modisdata\MOD11A2\re_2\h26v05',
-#     r'D:\modisdata\MOD11A2\re_3\h26v05', 1)
-# end = time.time()
-# print('cal deal spend: {s} s'.format(s=end - start))
-#
-# start = time.time()
-# reproject(r'D:\modisdata\MOD11A2\re_3\h26v05',
-#           r'D:\modisdata\MOD11A2\re_4\h26v05',
-#           '+proj=aea +lat_0=0 +lon_0=105 +lat_1=25 +lat_2=47 +x_0=0 +y_0=0 +datum=WGS84 +units=m +no_defs')
-# end = time.time()
-# print('reprojection deal spend: {s} s'.format(s=end - start))
-
-# start = time.time()
-# outputfilePath = r'D:\modisdata\MOD11A2\tem\re_5'
-# inputfilePath1 = r'D:\modisdata\MOD11A2\tem\re_4\h25v05'
-# inputfilePath2 = r'D:\modisdata\MOD11A2\tem\re_4\h26v05'
-# match(outputfilePath, inputfilePath1, inputfilePath2)
+# cut(r'D:\modisdata\MOD11A2\a',
+#     r'D:\modisdata\MOD11A2',
+#     # r'F:\data\shpfile\maduo_outline.shp')
+#     r'F:\data\shpfile\waternull.shp')
+#     # r'D:\rh\shpfile\maduo_jv.shp')
 # end = time.time()
 # print('deal spend: {s} s'.format(s=end - start))
-#
+
+start = time.time()
+cal(r'F:\modisdata\test\re_1\h25v05',
+    r'F:\modisdata\test\re_2\h25v05', 1)
+end = time.time()
+print('cal deal spend: {s} s'.format(s=end - start))
+
+start = time.time()
+reproject(r'F:\modisdata\test\re_2\h25v05',
+          r'F:\modisdata\test\re_3\h25v05',
+          '+proj=aea +lat_0=0 +lon_0=105 +lat_1=25 +lat_2=47 +x_0=0 +y_0=0 +datum=WGS84 +units=m +no_defs')
+end = time.time()
+print('reprojection deal spend: {s} s'.format(s=end - start))
+
+start = time.time()
+outputfilePath = r'F:\modisdata\test\re_4'
+inputfilePath1 = r'F:\modisdata\test\re_1\h25v05'
+inputfilePath2 = r'F:\modisdata\test\re_1\h26v05'
+match(outputfilePath, inputfilePath1, inputfilePath2)
+end = time.time()
+print('deal spend: {s} s'.format(s=end - start))
+

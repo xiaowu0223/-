@@ -66,22 +66,9 @@ def crop_raster(input_tif, output_tif, center_lat, center_lon, size_m):
 
 
 # 输入经纬度（度、分、秒）
-# center_lon = (34, 40, 38)  # 纬度1
-# center_lat = (98, 46, 50)  # 经度1
-# center_lon = (34, 10, 5)  # 纬度2
-# center_lat = (97, 45, 23)  # 经度2
-# center_lon = (34, 32, 47)  # 纬度3
-# center_lat = (98, 13, 23)  # 经度3
 center_lat = (97, 48, 3)  # 经度4
 center_lon = (35, 8, 23)  # 纬度4
-# center_lon = (35, 2, 29)  # 纬度5
-# center_lat = (97, 25, 6)  # 经度5
-# center_lon = (35, 2, 34)  # 纬度6
-# center_lat = (98, 38, 59)  # 经度6
-# center_lon = (34, 50,  16)  # 纬度7
-# center_lat = (99, 0, 6)  # 经度7
-# center_lon = (35, 15, 19)  # 纬度8
-# center_lat = (98, 49, 47)  # 经度8
+
 
 # 输入和输出的TIF文件路径
 input_tif = r'E:\test\100mcut\WGSrgb\2019fvcWGS.tif'  # 你的输入TIF文件

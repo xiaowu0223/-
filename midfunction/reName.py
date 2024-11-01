@@ -3,6 +3,10 @@ import os
 from glob import glob
 import chardet
 
+"""
+按站点及年份重命名
+"""
+
 # 定义输入和输出目录
 input_directory = R'D:\pyCharm\project\files\phenomena\都兰'
 output_directory = R'D:\pyCharm\project\files\phenomena\handled'
