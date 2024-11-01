@@ -1,7 +1,9 @@
 import glob
 import os
-import tarfile
 from osgeo import gdal
+import tarfile
+import rasterio
+from matplotlib import pyplot as plt
 import numpy as np
 import re
 
@@ -103,33 +105,49 @@ def layerstack(inputfile,output_file):
     new_data[0, :, :] = data_array
     data_array = image_read(band_files[4])[5]
     new_data[1, :, :] = data_array
-    # print(len(new_data))
+
+    # 植被生理参数ndvi
+    red = new_data[0, :, :].astype('float64')
+    nir = new_data[1, :, :].astype('float64')
+    ndvi = (nir - red) / (nir + red)
+    # 排除异常值,使用np.clip函数来限制ndvi的值在-1到1之间
+    ndvi = np.clip(ndvi, -1, 1)
+    # NAN——>0
+    nan_index = np.isnan(ndvi)
+    ndvi[nan_index] = 0
+
+    ndvi_da=np.zeros(shape=(2, height, width))
+    ndvi_da[0,:,:]=ndvi
 
     #将多光谱数据写入影像
-    image_write(output_file, proj, geotrans, new_data)
+    image_write(output_file, proj, geotrans, ndvi_da)
 
 if __name__ == '__main__':
-    # 4/5波段(red/nir)提取转tiff
-    inputdir = r'D:\landsat\landsatdata\7\60'
-    dirs = os.listdir(inputdir)
+    # 使用到的文件夹
+    input_dir = r'F:\landsat\lan_01_tar' # 压缩文件文件夹
+    output_dir = r'F:\landsat\lan_02_ori' # 解压文件存储
+    lan_dir = output_dir # landsat文件，同上解压文件路径一致
+    filepath = r"F:\landsat\lan_03_ndvi" # 45波段tiff文件存储位置
+
+    # 解压指定文件夹下的Landsat文件
+    dirs = os.listdir(input_dir)
     for dir in dirs:
-        input_dir = inputdir+'/'+dir
+        if not os.path.exists(input_dir+'/'+dir[:-4]):
+            print('outdir:'+input_dir+'/'+dir[:-4])
+            os.mkdir(input_dir+'/'+dir[:-4])
+
+        un_tar(input_dir+'/'+dir, output_dir+'/'+dir[:-4])
+
+    # 提取Landsat文件夹中的4/5波段(red/nir)转存为tiff文件
+    dirs = os.listdir(lan_dir)
+    for dir in dirs:
+        input_dir = lan_dir+'/'+dir
         # print(input_dir.split('_'))
         if not os.path.exists(input_dir):
              os.mkdir(input_dir)
 
-        print(input_dir.split('_'))
-        date = input_dir.split('_')[2]+'_'+input_dir.split('_')[3]
-        output_file = 'D:/landsat/45tiff/7/60/'+date+'.tif'
+        date = input_dir.split('_')[4]+'_'+input_dir.split('_')[5]
+        output_file = filepath+'/'+date+'.tif'
         print('outputfile:'+output_file)
         layerstack(input_dir, output_file)
-    # # 解压
-    # input_dir = r'D:\landsat\origintar\7\60'
-    # dirs = os.listdir(input_dir)
-    # outputdir = r'D:\landsat\landsatdata\7\60'
-    # for dir in dirs:
-    #     if not os.path.exists(input_dir+'/'+dir[:-4]):
-    #         print('outdir:'+input_dir+'/'+dir[:-4])
-    #         os.mkdir(input_dir+'/'+dir[:-4])
-    #
-    #     un_tar(input_dir+'/'+dir, outputdir+'/'+dir[:-4])
+
