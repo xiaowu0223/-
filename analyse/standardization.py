@@ -1,11 +1,10 @@
-# 建立不同气象因子的多元回归，获取不同因子的标准化回归系数
-
 import pandas as pd
 import numpy as np
-from sklearn.linear_model import LinearRegression
+import statsmodels.api as sm
+from sklearn.preprocessing import StandardScaler
 
 # 读取 Excel 文件
-file_path = r'D:\pyCharm\project\files\phenomena\temperature_data.xlsx'
+file_path = r'F:\data\pyfile\vegetation_cover\files\phenomena\2020.xlsx'
 df = pd.read_excel(file_path)
 
 # 显示原始数据
@@ -15,48 +14,56 @@ print(df.head())
 # 选择参与回归的自变量
 X = df[['temperature', 'precipitation']]
 
-# 计算每个自变量的平均值和标准差
-means = X.mean()
-stds = X.std()
-
-# 标准化自变量数据
-X_standardized = (X - means) / stds
-
-# 显示标准化后的自变量数据
-print("\nStandardized Data for Regressors:")
-print(X_standardized.head())
-
 # 假设因变量是 'ndvi'
 y = df['ndvi']
 
+# 标准化自变量数据
+scaler = StandardScaler()
+X_standardized = scaler.fit_transform(X)
+
+# 创建常数项
+X_standardized_with_const = sm.add_constant(X_standardized)
+
 # 创建线性回归模型
-model = LinearRegression()
+model = sm.OLS(y, X_standardized_with_const)
 
 # 拟合模型
-model.fit(X_standardized, y)
+results = model.fit()
 
-# 获取标准化回归系数
-standardized_coefficients = model.coef_
+# 获取标准化回归系数和p值
+standardized_coefficients = results.params[1:]  # 排除常数项
+p_values = results.pvalues[1:]  # 排除常数项
 
-# 打印标准化回归系数
-print("\nStandardized Coefficients:")
-for var, coef in zip(X.columns, standardized_coefficients):
-    print(f"{var}: {coef}")
+# 打印标准化回归系数和p值
+print("\nStandardized Coefficients and P-values:")
+for var, coef, p_value in zip(X.columns, standardized_coefficients, p_values):
+    print(f"{var}: Coefficient = {coef}, P-value = {p_value}")
 
 # 创建一个新的 DataFrame 来存储参与回归的数据
 result_df = X.copy()
 result_df['ndvi'] = y
 
-# 添加标准化回归系数
+# 添加标准化回归系数和p值到结果 DataFrame
 coefficients_df = pd.DataFrame({
     'Variable': X.columns,
-    'Standardized Coefficient': standardized_coefficients
+    'Standardized Coefficient': standardized_coefficients,
+    'P-value': p_values
 })
 
-# 保存结果到新的 Excel 文件
-output_file_path = 'standardized_data_and_coefficients.xlsx'
+# 创建一个 ExcelWriter 对象
+output_file_path = r'F:\data\pyfile\vegetation_cover\files\phenomena\xy.xlsx'
 with pd.ExcelWriter(output_file_path) as writer:
+    # 保存原始数据
+    df.to_excel(writer, sheet_name='Original Data', index=False)
+
+    # 保存标准化后的数据
+    standardized_data_df = pd.DataFrame(X_standardized, columns=X.columns)
+    standardized_data_df.to_excel(writer, sheet_name='Standardized Data', index=False)
+
+    # 保存参与回归的数据
     result_df.to_excel(writer, sheet_name='Data for Regression', index=False)
+
+    # 保存标准化回归系数和p值
     coefficients_df.to_excel(writer, sheet_name='Coefficients', index=False)
 
 print(f"\nResults saved to '{output_file_path}'")

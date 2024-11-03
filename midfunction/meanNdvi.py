@@ -1,72 +1,88 @@
+import os
+
 import pandas as pd
+import geopandas as gpd
+from shapely.geometry import Point, box
 import rasterio
-import numpy as np
-from rasterio.windows import from_bounds
-from pyproj import Transformer
+from rasterio.mask import mask
+import pyproj
+from shapely.ops import transform
 
-# 读取 Excel 文件
-excel_file = r'D:\pyCharm\project\files\phenomena\station.xlsx'
+excel_file = r'F:\data\pyfile\vegetation_cover\files\phenomena\2020.xlsx'
+# 读取Excel文件
 df = pd.read_excel(excel_file)
-# 确保日期列是datetime类型
-df['DATE'] = pd.to_datetime(df['DATE'])
 
-# 读取 NDVI 遥感图像
-input_raster = r'F:\landsat\lan_03_ndvi\134035_20131203.tif'
-with rasterio.open(input_raster) as src:
-    ndvi = src.read(1)  # 假设 NDVI 数据在第一个波段
-    transform = src.transform
-    crs = src.crs
+# 创建GeoDataFrame
+gdf = gpd.GeoDataFrame(df, geometry=[Point(xy) for xy in zip(df['LONGITUDE'], df['LATITUDE'])])
 
+# 定义投影
+wgs84 = pyproj.CRS("EPSG:4326")  # WGS84
+albers = pyproj.CRS("+proj=aea +lat_1=29.5 +lat_2=45.5 +lat_0=37.5 +lon_0=-96 +x_0=0 +y_0=0 +ellps=GRS80 +datum=NAD83 +units=m +no_defs")
 
-def extract_ndvi_around_station(station_lat, station_lon, ndvi, transform, crs):
-    # 将经纬度转换为 UTM 坐标
-    transformer = Transformer.from_crs('EPSG:4326', crs, always_xy=True)
-    station_x, station_y = transformer.transform(station_lon, station_lat)
+# 转换坐标系
+gdf = gdf.set_crs(wgs84)
+gdf = gdf.to_crs(albers)
 
-    # 计算窗口边界
-    side_length = 24000  # 576 km² 的边长约为 24 km
-    half_side = side_length / 2
-    left = station_x - half_side
-    bottom = station_y - half_side
-    right = station_x + half_side
-    top = station_y + half_side
+# 创建缓冲区
+buffer_distance = 4000  # 米
+gdf['geometry'] = gdf.geometry.buffer(buffer_distance)
 
-    # 创建窗口
-    window = from_bounds(left, bottom, right, top, transform)
+# 检查NDVI图像路径
+ndvi_file_path = r'E:\modisdata\test\re_5\2020-07-01_ndvi.tif'  # 替换为实际的NDVI文件路径
+if not os.path.exists(ndvi_file_path):
+    print(f"错误: 文件 {ndvi_file_path} 不存在")
+    exit(1)
 
-    # 读取窗口内的 NDVI 数据
-    ndvi_window = ndvi[window.toslices()]
+# 检查坐标系是否匹配
+with rasterio.open(ndvi_file_path) as src:
+    ndvi_crs = src.crs
+    print(f"NDVI图像的坐标系: {ndvi_crs}")
 
-    # 计算平均值
-    mean_ndvi = np.nanmean(ndvi_window)
-    return mean_ndvi
+print(f"站点的坐标系: {albers}")
 
+if ndvi_crs != albers:
+    transformer = pyproj.Transformer.from_crs(albers, ndvi_crs, always_xy=True)
+    gdf['geometry'] = gdf['geometry'].apply(lambda x: transform(transformer.transform, x))
 
-# 计算每个站点的 NDVI 平均值
+# 检查缓冲区是否在NDVI图像范围内
+with rasterio.open(ndvi_file_path) as src:
+    ndvi_bounds = src.bounds
+    print(f"NDVI图像的边界: {ndvi_bounds}")
+
+for index, row in gdf.iterrows():
+    buffer_bounds = row['geometry'].bounds
+    print(f"站点 {row['STATION']} 的缓冲区边界: {buffer_bounds}")
+    buffer_box = box(*row['geometry'].bounds)
+    if not buffer_box.intersects(box(*ndvi_bounds)):
+        print(f"警告: 站点 {row['STATION']} 的缓冲区不在NDVI图像范围内")
+
+# 计算平均NDVI值
 results = []
+with rasterio.open(ndvi_file_path) as src:
+    for index, row in gdf.iterrows():
+        geom = [row['geometry']]
+        try:
+            out_image, out_transform = mask(src, geom, crop=True)
+            ndvi_values = out_image[0].flatten()
+            valid_ndvi_values = ndvi_values[ndvi_values != src.nodata]  # 排除无效值
+            if len(valid_ndvi_values) > 0:
+                mean_ndvi = valid_ndvi_values.mean()
+            else:
+                mean_ndvi = None  # 如果没有有效值，可以设置为None或其他值
+            results.append({
+                'STATION': row['STATION'],
+                'YEAR': row['YEAR'],
+                'ndvi': mean_ndvi
+            })
+        except ValueError as e:
+            print(f"错误: 站点 {row['STATION']} 的缓冲区不在NDVI图像范围内, 错误信息: {e}")
 
-for index, row in df.iterrows():
-    station_lat = row['LATITUDE']
-    station_lon = row['LONGITUDE']
-    station_name = row['STATION']
-    year = row['DATE'].year
-
-    mean_ndvi = extract_ndvi_around_station(station_lat, station_lon, ndvi, transform, crs)
-
-    results.append({
-        'STATION': row['STATION'],
-        'NAME': station_name,
-        'YEAR': year,
-        'MEAN_NDVI': mean_ndvi
-    })
-
-# 将结果转换为 DataFrame
+# 将计算结果合并到原始DataFrame中
 results_df = pd.DataFrame(results)
+df = df.merge(results_df, on=['STATION', 'YEAR'], how='left')
 
-# 处理多个同一年的数据
-results_df['SUFFIX'] = results_df.groupby(['STATION', 'YEAR']).cumcount() + 1
-results_df['SUFFIX'] = results_df.apply(lambda row: f"-{row['SUFFIX']}" if row['SUFFIX'] > 1 else '', axis=1)
-results_df['KEY'] = results_df['STATION'].astype(str) + results_df['YEAR'].astype(str) + results_df['SUFFIX']
+# 保存结果到原始Excel文件
+output_file_path = excel_file
+df.to_excel(output_file_path, index=False)
 
-# 保存结果
-results_df.to_csv('D:\pyCharm\project/files\phenomena/ndvimean/results.csv', index=False)
+print(f"处理完成，结果已保存到 {output_file_path}")

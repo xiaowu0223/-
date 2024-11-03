@@ -138,7 +138,7 @@ if __name__ == '__main__':
 
         un_tar(input_dir+'/'+dir, output_dir+'/'+dir[:-4])
 
-    # 提取Landsat文件夹中的4/5波段(red/nir)转存为tiff文件
+    # 提取Landsat文件夹中的4/5波段(red/nir)计算ndvi后转存为tiff文件
     dirs = os.listdir(lan_dir)
     for dir in dirs:
         input_dir = lan_dir+'/'+dir

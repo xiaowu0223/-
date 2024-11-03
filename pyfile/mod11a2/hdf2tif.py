@@ -181,13 +181,13 @@ def match(outputfilePath, inputfilePath1, inputfilePath2):
     inputfileList1 = os.listdir(inputfilePath1)
     inputfileList2 = os.listdir(inputfilePath2)
     for i in range(len(inputfileList1)):
-        gdal.Warp(outputfilePath + '/' + inputfileList1[i].split('.')[0]+'.LST_Day_1km.tif',
+        gdal.Warp(outputfilePath + '/' + inputfileList1[i].split('.')[0]+'.tif',
                   [inputfilePath1 + '/' + inputfileList1[i], inputfilePath2 + '/' + inputfileList2[i]], options=[])
 
 start = time.time()
 
-readHdfWithGeo(r'F:\modisdata\test\ori\h25v05',
-               r'F:\modisdata\test\re_1\h25v05')
+readHdfWithGeo(r'E:\modisdata\test\ori\h26v05',
+               r'E:\modisdata\test\re_1\h26v05')
 end = time.time()
 print('deal spend: {s} s'.format(s=end - start))
 
@@ -202,22 +202,22 @@ print('deal spend: {s} s'.format(s=end - start))
 # print('deal spend: {s} s'.format(s=end - start))
 
 start = time.time()
-cal(r'F:\modisdata\test\re_1\h25v05',
-    r'F:\modisdata\test\re_2\h25v05', 1)
+cal(r'E:\modisdata\test\re_1\h26v05',
+    r'E:\modisdata\test\re_2\h26v05', 1)
 end = time.time()
 print('cal deal spend: {s} s'.format(s=end - start))
 
 start = time.time()
-reproject(r'F:\modisdata\test\re_2\h25v05',
-          r'F:\modisdata\test\re_3\h25v05',
+reproject(r'E:\modisdata\test\re_2\h26v05',
+          r'E:\modisdata\test\re_3\h26v05',
           '+proj=aea +lat_0=0 +lon_0=105 +lat_1=25 +lat_2=47 +x_0=0 +y_0=0 +datum=WGS84 +units=m +no_defs')
 end = time.time()
 print('reprojection deal spend: {s} s'.format(s=end - start))
 
 start = time.time()
-outputfilePath = r'F:\modisdata\test\re_4'
-inputfilePath1 = r'F:\modisdata\test\re_1\h25v05'
-inputfilePath2 = r'F:\modisdata\test\re_1\h26v05'
+outputfilePath = r'E:\modisdata\test\re_4'
+inputfilePath1 = r'E:\modisdata\test\re_1\h25v05'
+inputfilePath2 = r'E:\modisdata\test\re_1\h26v05'
 match(outputfilePath, inputfilePath1, inputfilePath2)
 end = time.time()
 print('deal spend: {s} s'.format(s=end - start))
