@@ -146,8 +146,9 @@ def reproject(tifFloder, saveFloder, proj4):
         if txt == '.tif':
             tifPath = tifFloder + os.sep + tifNameList[i]
             outName = saveFloder + os.sep + filename + '_rep' + txt
-            # reproData = gdal.Warp(outName, tifPath, dstSRS=srs,
-            reproData = gdal.Warp(outName, tifPath, dstSRS='EPSG:4326',
+            reproData = gdal.Warp(outName, tifPath, dstSRS=srs, # Alber投影
+            # reproData = gdal.Warp(outName, tifPath, dstSRS='EPSG:4326', # WGS84坐标系
+            # reproData = gdal.Warp(outName, tifPath, dstSRS='EPSG:32647', # UTM47NT投影
           #                         xRes=1000, yRes=1000,  #压缩大小
                                   resampleAlg=gdal.GRA_Bilinear,
                                   outputType=gdal.GDT_Float32)
