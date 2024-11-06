@@ -171,9 +171,9 @@ def cut(tifFloder, saveFloder, shpFile):
             outName = saveFloder + os.sep + filename +'_cut'+ txt
             cut_ds = gdal.Warp(outName, tifPath,
                                cutlineDSName=shpFile,
-                               cropToCutline=True,
-                               srcNodata=-2,
-                               dstNodata=-2)
+                               cropToCutline=True)
+                               # srcNodata=-2,
+                               # dstNodata=-2)
             print('{filename} deal end '.format(filename=outName))
             del cut_ds
 
@@ -185,26 +185,26 @@ def match(outputfilePath, inputfilePath1, inputfilePath2):
         gdal.Warp(outputfilePath + '/' + inputfileList1[i].split('.')[0]+'.tif',
                   [inputfilePath1 + '/' + inputfileList1[i], inputfilePath2 + '/' + inputfileList2[i]], options=[])
 
-start = time.time()
-
-readHdfWithGeo(r'E:\modisdata\test\ori\h26v05',
-               r'E:\modisdata\test\re_1\h26v05')
-end = time.time()
-print('deal spend: {s} s'.format(s=end - start))
-
-# # 裁剪
 # start = time.time()
-# cut(r'D:\modisdata\MOD11A2\a',
-#     r'D:\modisdata\MOD11A2',
-#     # r'F:\data\shpfile\maduo_outline.shp')
-#     r'F:\data\shpfile\waternull.shp')
-#     # r'D:\rh\shpfile\maduo_jv.shp')
+#
+# readHdfWithGeo(r'E:\modisdata\test\ori\h26v05',
+#                r'E:\modisdata\test\re_1\h26v05')
 # end = time.time()
 # print('deal spend: {s} s'.format(s=end - start))
 
+# 裁剪
 start = time.time()
-cal(r'E:\modisdata\test\re_1\h26v05',
-    r'E:\modisdata\test\re_2\h26v05', 1)
+cut(r'F:\modisdata\MOD09GQ\re_1\h25v05\red',
+    r'F:\modisdata\MOD09GQ\re_2\h25v05\red',
+    # r'F:\data\shpfile\maduo_outline.shp')
+    r'F:\data\shpfile\waternull.shp')
+    # r'D:\rh\shpfile\maduo_jv.shp')
+end = time.time()
+print('deal spend: {s} s'.format(s=end - start))
+
+start = time.time()
+cal(r'F:\modisdata\MOD09GQ\re_2\h25v05\red',
+    r'F:\modisdata\MOD09GQ\re_3\h25v05\red', 1)
 end = time.time()
 print('cal deal spend: {s} s'.format(s=end - start))
 
@@ -215,11 +215,11 @@ reproject(r'E:\modisdata\test\re_2\h26v05',
 end = time.time()
 print('reprojection deal spend: {s} s'.format(s=end - start))
 
-start = time.time()
-outputfilePath = r'E:\modisdata\test\re_4'
-inputfilePath1 = r'E:\modisdata\test\re_1\h25v05'
-inputfilePath2 = r'E:\modisdata\test\re_1\h26v05'
-match(outputfilePath, inputfilePath1, inputfilePath2)
-end = time.time()
-print('deal spend: {s} s'.format(s=end - start))
+# start = time.time()
+# outputfilePath = r'F:\modisdata\MOD09GQ\re_5\red'
+# inputfilePath1 = r'F:\modisdata\MOD09GQ\re_4\h25v05\red'
+# inputfilePath2 = r'F:\modisdata\MOD09GQ\re_4\h26v05\red'
+# match(outputfilePath, inputfilePath1, inputfilePath2)
+# end = time.time()
+# print('deal spend: {s} s'.format(s=end - start))
 
