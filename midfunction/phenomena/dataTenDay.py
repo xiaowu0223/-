@@ -2,8 +2,8 @@ import os
 import pandas as pd
 import numpy as np
 
-base_dir = r'D:\pyCharm\project\files\phenomena\ori'
-output_dir = r'D:\pyCharm\project\files\phenomena\decadal'
+base_dir = r'/files/phenomena/ori'
+output_dir = r'/files/phenomena/decadal'
 
 def process_file(file_path):
     # 读取文件，指定分隔符

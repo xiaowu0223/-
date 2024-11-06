@@ -98,8 +98,8 @@ def process_csv(file_path, filename):
 
 
 def main():
-    base_dir = r'D:\pyCharm\project\files\phenomena\ori'
-    output_dir = r'D:\pyCharm\project\files\phenomena\handled'
+    base_dir = r'/files/phenomena/ori'
+    output_dir = r'/files/phenomena/handled'
 
     # 确保输出目录存在
     os.makedirs(output_dir, exist_ok=True)
