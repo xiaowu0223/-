@@ -194,32 +194,32 @@ def match(outputfilePath, inputfilePath1, inputfilePath2):
 
 # 裁剪
 start = time.time()
-cut(r'F:\modisdata\MOD09GQ\re_1\h25v05\red',
-    r'F:\modisdata\MOD09GQ\re_2\h25v05\red',
-    # r'F:\data\shpfile\maduo_outline.shp')
-    r'F:\data\shpfile\waternull.shp')
+cut(r'F:\modisdata\MOD09GQ\re_1\h25v05\nir',
+    r'F:\modisdata\MOD09GQ\re_2\h25v05\nir',
+    r'F:\modisdata\MOD09GQ\1.shp')
+    # r'F:\data\shpfile\waternull.shp')
     # r'D:\rh\shpfile\maduo_jv.shp')
 end = time.time()
 print('deal spend: {s} s'.format(s=end - start))
 
 start = time.time()
-cal(r'F:\modisdata\MOD09GQ\re_2\h25v05\red',
-    r'F:\modisdata\MOD09GQ\re_3\h25v05\red', 1)
+cal(r'F:\modisdata\MOD09GQ\re_2\h25v05\nir',
+    r'F:\modisdata\MOD09GQ\re_3\h25v05\nir', 1)
 end = time.time()
 print('cal deal spend: {s} s'.format(s=end - start))
 
 start = time.time()
-reproject(r'E:\modisdata\test\re_2\h26v05',
-          r'E:\modisdata\test\re_3\h26v05',
+reproject(r'F:\modisdata\MOD09GQ\re_3\h25v05\nir',
+          r'F:\modisdata\MOD09GQ\re_4\h25v05\nir',
           '+proj=aea +lat_0=0 +lon_0=105 +lat_1=25 +lat_2=47 +x_0=0 +y_0=0 +datum=WGS84 +units=m +no_defs')
 end = time.time()
 print('reprojection deal spend: {s} s'.format(s=end - start))
 
-# start = time.time()
-# outputfilePath = r'F:\modisdata\MOD09GQ\re_5\red'
-# inputfilePath1 = r'F:\modisdata\MOD09GQ\re_4\h25v05\red'
-# inputfilePath2 = r'F:\modisdata\MOD09GQ\re_4\h26v05\red'
-# match(outputfilePath, inputfilePath1, inputfilePath2)
-# end = time.time()
-# print('deal spend: {s} s'.format(s=end - start))
+start = time.time()
+outputfilePath = r'F:\modisdata\MOD09GQ\re_5\nir'
+inputfilePath1 = r'F:\modisdata\MOD09GQ\re_4\h25v05\nir'
+inputfilePath2 = r'F:\modisdata\MOD09GQ\re_4\h26v05\nir'
+match(outputfilePath, inputfilePath1, inputfilePath2)
+end = time.time()
+print('deal spend: {s} s'.format(s=end - start))
 
