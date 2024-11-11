@@ -2,7 +2,9 @@ import pandas as pd
 import numpy as np
 import statsmodels.api as sm
 from sklearn.preprocessing import StandardScaler
-
+'''
+多元回归(气温/降水/日照），与7/8月平均ndvi回归。
+'''
 # 读取 Excel 文件
 file_path = r'D:\pyCharm\project\files\phenomena\test.csv'
 df = pd.read_csv(file_path)
@@ -13,7 +15,7 @@ print(df.head())
 
 # 选择参与回归的自变量
 # X = df[['temperature', 'precipitation']]
-X = df[[ 'MEAN_TEMP','MAX_TEMP','MIN_TEMP','CUMULATIVE_PRCP','MEAN_WDSP','MEAN_DEWP','MEAN_STP','MEAN_VISIB','MAX_MXSPD']]
+X = df[[ 'MEAN_TEMP','MEAN_WDSP']]
 # MEAN_TEMP	MAX_TEMP	MIN_TEMP	CUMULATIVE_PRCP	MEAN_WDSP	MEAN_DEWP	MEAN_STP	MEAN_VISIB	MAX_MXSPD
 # 假设因变量是 'ndvi'
 y = df['MEAN_NDVI']

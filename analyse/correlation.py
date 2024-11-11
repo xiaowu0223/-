@@ -3,7 +3,9 @@ import numpy as np
 from statsmodels.formula.api import ols
 from statsmodels.stats.outliers_influence import variance_inflation_factor
 import statsmodels.api as sm
-
+'''
+逐步回归，使用时滞数据，计算不同因子的协同效应
+'''
 # 读取 Excel 文件
 file_path = r'D:\pyCharm\project\files\phenomena\temperature_data.xlsx'
 df = pd.read_excel(file_path)

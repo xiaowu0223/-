@@ -3,7 +3,9 @@ import numpy as np
 from sklearn.linear_model import LinearRegression
 from sklearn.metrics import r2_score
 import matplotlib.pyplot as plt
-
+'''
+计算单个因子的相关系数R^2,相关系数最高的作为时滞
+'''
 # 读取数据
 data = pd.read_csv(r'D:\pyCharm\project\files\phenomena\test.csv')
 
