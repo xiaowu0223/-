@@ -13,20 +13,24 @@ stations = [
 # 将气象站信息转换为DataFrame
 df = pd.DataFrame(stations)
 
+# 确保STATION_ID列是字符串类型
+df['STATION_ID'] = df['STATION_ID'].astype(str)
+
 # 定义像元大小（250m x 250m）
 pixel_size = 250  # 米
 
 # 定义5km x 5km范围内的像元数量
 num_pixels = 5000 // pixel_size  # 5000米 / 250米 = 20个像元
 
-# 初始化结果字典
-results = {index: {'STATION_ID': row['STATION_ID'], 'LATITUDE': row['LATITUDE'], 'LONGITUDE': row['LONGITUDE']} for index, row in df.iterrows()}
+# 初始化结果列表
+results = []
 
 # 遍历所有的NDVI图像
-input_folder = r'F:\modisdata\MOD09GQ\re_5\ndviMVCten'
+input_folder = r'F:\modisdata\MOD09GQ\re_5\2013\ndviMVCten'
 
 for ndvi_file in os.listdir(input_folder):
     if ndvi_file.endswith(".tif"):
+        print(f"处理文件: {ndvi_file}")  # 打印文件名以确认格式
         with rasterio.open(os.path.join(input_folder, ndvi_file)) as src:
             # 获取图像的地理变换矩阵
             affine_transform = src.transform
@@ -38,7 +42,31 @@ for ndvi_file in os.listdir(input_folder):
             # 定义WGS84和Albers投影
             transformer = Transformer.from_crs('epsg:4326', crs, always_xy=True)
 
+            # 提取日期信息
+            try:
+                base_name = os.path.splitext(ndvi_file)[0]
+                parts = base_name.split('_')
+                if len(parts) != 3:
+                    raise ValueError("文件名格式不正确")
+
+                year_month, start_day_end_day = parts[1], parts[2]
+                year, month = map(int, year_month.split('-'))
+                start_day, end_day = map(int, start_day_end_day.split('-'))
+                date_range = f"{year}-{month:02d}-{start_day:02d}_{year}-{month:02d}-{end_day:02d}"
+            except (IndexError, ValueError) as e:
+                print(f"警告: 文件名 {ndvi_file} 的日期格式不正确，跳过该文件。错误信息: {e}")
+                continue
+
             for index, row in df.iterrows():
+                # 检查行数据类型
+                if not isinstance(row, pd.Series):
+                    print(f"警告: 行 {index} 数据类型错误，跳过此行。")
+                    continue
+
+                # 打印行数据以确认格式
+                print(f"处理站点: {row['STATION_ID']}")  # 打印站点ID以确认格式
+                print(f"行数据: {row}")
+
                 lat, lon = row['LATITUDE'], row['LONGITUDE']
 
                 # 将经纬度转换为Albers投影下的坐标
@@ -69,21 +97,34 @@ for ndvi_file in os.listdir(input_folder):
                         min_ndvi = np.nan
                         max_ndvi = np.nan
                     else:
+                        data[np.where(data > 1)] = 1
+                        data[np.where(data < -1)] = -1
                         # 计算NDVI值的统计量
                         mean_ndvi = np.nanmean(data)
                         min_ndvi = np.nanmin(data)
                         max_ndvi = np.nanmax(data)
 
+                # 保存结果前再次检查行数据类型
+                if not isinstance(row, pd.Series):
+                    print(f"警告: 行 {index} 数据类型错误，跳过此行。")
+                    continue
+
                 # 保存结果
-                results[index][f'MEAN_NDVI_{os.path.splitext(ndvi_file)[0]}'] = mean_ndvi
-                results[index][f'MIN_NDVI_{os.path.splitext(ndvi_file)[0]}'] = min_ndvi
-                results[index][f'MAX_NDVI_{os.path.splitext(ndvi_file)[0]}'] = max_ndvi
+                results.append({
+                    'STATION_ID': row['STATION_ID'],
+                    'LATITUDE': row['LATITUDE'],
+                    'LONGITUDE': row['LONGITUDE'],
+                    'DATE_RANGE': date_range,
+                    'MEAN_NDVI': mean_ndvi,
+                    'MIN_NDVI': min_ndvi,
+                    'MAX_NDVI': max_ndvi
+                })
 
 # 将结果转换为DataFrame
-result_df = pd.DataFrame.from_dict(results, orient='index')
+result_df = pd.DataFrame(results)
 
 # 保存结果到CSV文件
-output_file = r'F:\modisdata\MOD09GQ\re_5\results.csv'
+output_file = r'F:\modisdata\MOD09GQ\re_5\2013\results.csv'
 result_df.to_csv(output_file, index=False)
 
 print("处理完成，结果已保存到指定文件。")

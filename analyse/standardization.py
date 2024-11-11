@@ -4,18 +4,19 @@ import statsmodels.api as sm
 from sklearn.preprocessing import StandardScaler
 
 # 读取 Excel 文件
-file_path = r'F:\data\pyfile\vegetation_cover\files\phenomena\2020.xlsx'
-df = pd.read_excel(file_path)
+file_path = r'D:\pyCharm\project\files\phenomena\test.csv'
+df = pd.read_csv(file_path)
 
 # 显示原始数据
 print("Original Data:")
 print(df.head())
 
 # 选择参与回归的自变量
-X = df[['temperature', 'precipitation']]
-
+# X = df[['temperature', 'precipitation']]
+X = df[[ 'MEAN_TEMP','MAX_TEMP','MIN_TEMP','CUMULATIVE_PRCP','MEAN_WDSP','MEAN_DEWP','MEAN_STP','MEAN_VISIB','MAX_MXSPD']]
+# MEAN_TEMP	MAX_TEMP	MIN_TEMP	CUMULATIVE_PRCP	MEAN_WDSP	MEAN_DEWP	MEAN_STP	MEAN_VISIB	MAX_MXSPD
 # 假设因变量是 'ndvi'
-y = df['ndvi']
+y = df['MEAN_NDVI']
 
 # 标准化自变量数据
 scaler = StandardScaler()
@@ -51,7 +52,7 @@ coefficients_df = pd.DataFrame({
 })
 
 # 创建一个 ExcelWriter 对象
-output_file_path = r'F:\data\pyfile\vegetation_cover\files\phenomena\xy.xlsx'
+output_file_path = r'D:\pyCharm\project\files\phenomena\xxy.xlsx'
 with pd.ExcelWriter(output_file_path) as writer:
     # 保存原始数据
     df.to_excel(writer, sheet_name='Original Data', index=False)

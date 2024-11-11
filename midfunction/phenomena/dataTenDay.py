@@ -48,7 +48,7 @@ def process_file(file_path):
     df['GUST'] = df['GUST'] * 0.514444
 
     # 将降水量单位从0.01英寸转换为毫米
-    df['PRCP'] = df['PRCP'] * 100.0 * 25.4
+    df['PRCP'] = df['PRCP'] * 0.254
 
     # 将积雪厚度单位从0.1英寸转换为厘米
     df['SNDP'] = df['SNDP'] * 2.54

@@ -253,17 +253,17 @@ def ndvi(reddir, nirdir, outputpath):
 #           '+proj=aea +lat_0=0 +lon_0=105 +lat_1=25 +lat_2=47 +x_0=0 +y_0=0 +datum=WGS84 +units=m +no_defs')
 # end = time.time()
 # print('reprojection deal spend: {s} s'.format(s=end - start))
-# 裁剪
-start = time.time()
-cut(r'E:\chaz\1',
-    r'E:\chaz',
-    r'F:\data\shpfile\Export_Output.shp')
-    # r'F:\data\shpfile\waternull.shp')
-    # r'D:\rh\shpfile\maduo_jv.shp')
-#     r'D:\rh\shpfile\5036_2.shp')
-#         r'D:\三江源区范围数据集（2018）\The Boundary_Drainage_Basin of Sanjiangyuan\Sanjiangyuan_Boundary.shp')
-end = time.time()
-print('deal spend: {s} s'.format(s=end - start))
+# # 裁剪
+# start = time.time()
+# cut(r'E:\chaz\1',
+#     r'E:\chaz',
+#     r'F:\data\shpfile\Export_Output.shp')
+#     # r'F:\data\shpfile\waternull.shp')
+#     # r'D:\rh\shpfile\maduo_jv.shp')
+# #     r'D:\rh\shpfile\5036_2.shp')
+# #         r'D:\三江源区范围数据集（2018）\The Boundary_Drainage_Basin of Sanjiangyuan\Sanjiangyuan_Boundary.shp')
+# end = time.time()
+# print('deal spend: {s} s'.format(s=end - start))
 
 # start = time.time()
 # 拼接
@@ -280,12 +280,12 @@ print('deal spend: {s} s'.format(s=end - start))
 # end = time.time()
 # print('deal spend: {s} s'.format(s=end - start))
 # #
-# # ndvi计算
-# start = time.time()
-# ndvi(r'E:\test\2019\玛多\red',
-#      r'E:\test\2019\玛多\nir',
-#      r'E:\test\2019\玛多')
-# end = time.time()
+# ndvi计算
+start = time.time()
+ndvi(r'F:\modisdata\MOD09GQ\re_5\red',
+     r'F:\modisdata\MOD09GQ\re_5\nir',
+     r'F:\modisdata\MOD09GQ\re_5\ndvi')
+end = time.time()
 
 # 最大值合成
 def maxndvi(filedir1, filedir2, outputpath):

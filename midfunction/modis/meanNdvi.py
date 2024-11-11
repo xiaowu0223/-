@@ -1,88 +1,125 @@
 import os
-
 import pandas as pd
-import geopandas as gpd
-from shapely.geometry import Point, box
 import rasterio
-from rasterio.mask import mask
-import pyproj
-from shapely.ops import transform
+import numpy as np
+from pyproj import Transformer
 
-excel_file = r'F:\data\pyfile\vegetation_cover\files\phenomena\2020.xlsx'
-# 读取Excel文件
-df = pd.read_excel(excel_file)
+# 手动输入气象站的经纬度信息
+stations = [
+    {'STATION_ID': 'STA1', 'LATITUDE': 34.9166666, 'LONGITUDE': 98.2166666},
+    # 添加更多的气象站信息
+]
 
-# 创建GeoDataFrame
-gdf = gpd.GeoDataFrame(df, geometry=[Point(xy) for xy in zip(df['LONGITUDE'], df['LATITUDE'])])
+# 将气象站信息转换为DataFrame
+df = pd.DataFrame(stations)
 
-# 定义投影
-wgs84 = pyproj.CRS("EPSG:4326")  # WGS84
-albers = pyproj.CRS("+proj=aea +lat_1=29.5 +lat_2=45.5 +lat_0=37.5 +lon_0=-96 +x_0=0 +y_0=0 +ellps=GRS80 +datum=NAD83 +units=m +no_defs")
+# 确保STATION_ID列是字符串类型
+df['STATION_ID'] = df['STATION_ID'].astype(str)
 
-# 转换坐标系
-gdf = gdf.set_crs(wgs84)
-gdf = gdf.to_crs(albers)
+# 定义像元大小（250m x 250m）
+pixel_size = 250  # 米
 
-# 创建缓冲区
-buffer_distance = 4000  # 米
-gdf['geometry'] = gdf.geometry.buffer(buffer_distance)
+# 定义5km x 5km范围内的像元数量
+num_pixels = 5000 // pixel_size  # 5000米 / 250米 = 20个像元
 
-# 检查NDVI图像路径
-ndvi_file_path = r'E:\modisdata\test\re_5\2020-07-01_ndvi.tif'  # 替换为实际的NDVI文件路径
-if not os.path.exists(ndvi_file_path):
-    print(f"错误: 文件 {ndvi_file_path} 不存在")
-    exit(1)
-
-# 检查坐标系是否匹配
-with rasterio.open(ndvi_file_path) as src:
-    ndvi_crs = src.crs
-    print(f"NDVI图像的坐标系: {ndvi_crs}")
-
-print(f"站点的坐标系: {albers}")
-
-if ndvi_crs != albers:
-    transformer = pyproj.Transformer.from_crs(albers, ndvi_crs, always_xy=True)
-    gdf['geometry'] = gdf['geometry'].apply(lambda x: transform(transformer.transform, x))
-
-# 检查缓冲区是否在NDVI图像范围内
-with rasterio.open(ndvi_file_path) as src:
-    ndvi_bounds = src.bounds
-    print(f"NDVI图像的边界: {ndvi_bounds}")
-
-for index, row in gdf.iterrows():
-    buffer_bounds = row['geometry'].bounds
-    print(f"站点 {row['STATION']} 的缓冲区边界: {buffer_bounds}")
-    buffer_box = box(*row['geometry'].bounds)
-    if not buffer_box.intersects(box(*ndvi_bounds)):
-        print(f"警告: 站点 {row['STATION']} 的缓冲区不在NDVI图像范围内")
-
-# 计算平均NDVI值
+# 初始化结果列表
 results = []
-with rasterio.open(ndvi_file_path) as src:
-    for index, row in gdf.iterrows():
-        geom = [row['geometry']]
-        try:
-            out_image, out_transform = mask(src, geom, crop=True)
-            ndvi_values = out_image[0].flatten()
-            valid_ndvi_values = ndvi_values[ndvi_values != src.nodata]  # 排除无效值
-            if len(valid_ndvi_values) > 0:
-                mean_ndvi = valid_ndvi_values.mean()
-            else:
-                mean_ndvi = None  # 如果没有有效值，可以设置为None或其他值
-            results.append({
-                'STATION': row['STATION'],
-                'YEAR': row['YEAR'],
-                'ndvi': mean_ndvi
-            })
-        except ValueError as e:
-            print(f"错误: 站点 {row['STATION']} 的缓冲区不在NDVI图像范围内, 错误信息: {e}")
 
-# 将计算结果合并到原始DataFrame中
-results_df = pd.DataFrame(results)
-df = df.merge(results_df, on=['STATION', 'YEAR'], how='left')
+# 遍历所有的NDVI图像
+input_folder = r'F:\modisdata\MOD09GQ\re_5\2013\ndviMVCten'
 
-# 保存结果到原始Excel文件
-output_file_path = excel_file
-df.to_excel(output_file_path, index=False)
+for ndvi_file in os.listdir(input_folder):
+    if ndvi_file.endswith(".tif"):
+        print(f"处理文件: {ndvi_file}")  # 打印文件名以确认格式
+        with rasterio.open(os.path.join(input_folder, ndvi_file)) as src:
+            # 获取图像的地理变换矩阵
+            affine_transform = src.transform
+            width, height = src.width, src.height
 
-print(f"处理完成，结果已保存到 {output_file_path}")
+            # 获取图像的CRS
+            crs = src.crs
+
+            # 定义WGS84和Albers投影
+            transformer = Transformer.from_crs('epsg:4326', crs, always_xy=True)
+
+            # 提取日期信息
+            try:
+                base_name = os.path.splitext(ndvi_file)[0]
+                parts = base_name.split('_')
+                if len(parts) != 3:
+                    raise ValueError("文件名格式不正确")
+
+                year_month, start_day_end_day = parts[1], parts[2]
+                year, month = map(int, year_month.split('-'))
+                start_day, end_day = map(int, start_day_end_day.split('-'))
+                date_range = f"{year}-{month:02d}-{start_day:02d}_{year}-{month:02d}-{end_day:02d}"
+            except (IndexError, ValueError) as e:
+                print(f"警告: 文件名 {ndvi_file} 的日期格式不正确，跳过该文件。错误信息: {e}")
+                continue
+
+            for index, station_row in df.iterrows():
+                # 检查行数据类型
+                if not isinstance(station_row, pd.Series):
+                    print(f"警告: 行 {index} 数据类型错误，跳过此行。")
+                    continue
+
+                # 打印行数据以确认格式
+                print(f"处理站点: {station_row['STATION_ID']}")  # 打印站点ID以确认格式
+                print(f"行数据: {station_row}")
+
+                lat, lon = station_row['LATITUDE'], station_row['LONGITUDE']
+
+                # 将经纬度转换为Albers投影下的坐标
+                x, y = transformer.transform(lon, lat)
+
+                # 检查投影转换后的坐标是否有效
+                if np.isnan(x) or np.isnan(y):
+                    mean_ndvi = np.nan
+                    min_ndvi = np.nan
+                    max_ndvi = np.nan
+                else:
+                    # 将投影坐标转换为像元坐标
+                    col, row_pixel = ~affine_transform * (x, y)
+
+                    # 确保像元坐标在图像范围内
+                    col_min = max(0, int(col - num_pixels // 2))
+                    col_max = min(width, int(col + num_pixels // 2))
+                    row_min = max(0, int(row_pixel - num_pixels // 2))
+                    row_max = min(height, int(row_pixel + num_pixels // 2))
+
+                    # 读取像元区域的数据
+                    window = ((row_min, row_max), (col_min, col_max))
+                    data = src.read(1, window=window)
+
+                    # 检查数据是否有效
+                    if data.size == 0 or np.all(np.isnan(data)):
+                        mean_ndvi = np.nan
+                        min_ndvi = np.nan
+                        max_ndvi = np.nan
+                    else:
+                        data[np.where(data > 1)] = 1
+                        data[np.where(data < -1)] = -1
+                        # 计算NDVI值的统计量
+                        mean_ndvi = np.nanmean(data)
+                        min_ndvi = np.nanmin(data)
+                        max_ndvi = np.nanmax(data)
+
+                # 保存结果
+                results.append({
+                    'STATION_ID': station_row['STATION_ID'],
+                    'LATITUDE': station_row['LATITUDE'],
+                    'LONGITUDE': station_row['LONGITUDE'],
+                    'DATE_RANGE': date_range,
+                    'MEAN_NDVI': mean_ndvi,
+                    'MIN_NDVI': min_ndvi,
+                    'MAX_NDVI': max_ndvi
+                })
+
+# 将结果转换为DataFrame
+result_df = pd.DataFrame(results)
+
+# 保存结果到CSV文件
+output_file = r'F:\modisdata\MOD09GQ\re_5\2013\results.csv'
+result_df.to_csv(output_file, index=False)
+
+print("处理完成，结果已保存到指定文件。")
