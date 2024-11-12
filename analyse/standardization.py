@@ -46,6 +46,19 @@ for var, coef, p_value in zip(X.columns, standardized_coefficients, p_values):
 result_df = X.copy()
 result_df['ndvi'] = y
 
+# 获取标准化回归系数和p值
+standardized_coefficients = results.params[1:]  # 排除常数项
+p_values = results.pvalues[1:].round(6)  # 排除常数项并保留六位小数
+
+# 打印标准化回归系数和p值
+print("\nStandardized Coefficients and P-values:")
+for var, coef, p_value in zip(X.columns, standardized_coefficients, p_values):
+    print(f"{var}: Coefficient = {coef}, P-value = {p_value}")
+
+# 创建一个新的 DataFrame 来存储参与回归的数据
+result_df = X.copy()
+result_df['ndvi'] = y
+
 # 添加标准化回归系数和p值到结果 DataFrame
 coefficients_df = pd.DataFrame({
     'Variable': X.columns,

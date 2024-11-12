@@ -24,6 +24,14 @@ def process_file(file_path):
     year = df['DATE'].dt.year.iloc[0]
     station_name = df['NAME'].iloc[0]
 
+    # 定义填充值阈值
+    fill_value_threshold = 99
+
+    # 替换所有可能包含填充值的列
+    columns_to_check = ['TMP', 'MAX', 'MIN', 'DEWP', 'SLP', 'STP', 'VISIB', 'WDSP', 'MXSPD', 'GUST', 'PRCP', 'SNDP']
+    for col in columns_to_check:
+        df.loc[df[col] >= fill_value_threshold, col] = 0
+
     # 数据预处理
     # 将温度单位从0.1华氏度转换为摄氏度
     df['TEMP'] = (df['TEMP'] - 32) * 5 / 9

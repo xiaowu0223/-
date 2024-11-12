@@ -1,130 +1,80 @@
-import os
 import pandas as pd
-import rasterio
 import numpy as np
-from pyproj import Transformer
+from sklearn.linear_model import LinearRegression
+from sklearn.metrics import r2_score
+import matplotlib.pyplot as plt
 
-# 手动输入气象站的经纬度信息
-stations = [
-    {'STATION_ID': 'STA1', 'LATITUDE': 34.9166666, 'LONGITUDE': 98.2166666},
-    # 添加更多的气象站信息
-]
+# 加载数据
+meteorological_data = pd.read_csv(r'D:\pyCharm\project\files\phenomena\decadal\2013_DARLAG_CH.csv')
+ndvi_data = pd.read_csv(r'F:\modisdata\MOD09GQ\re_5\2013\results_DARLAG.csv')  # 确保路径正确
 
-# 将气象站信息转换为DataFrame
-df = pd.DataFrame(stations)
+# 提取自变量和因变量
+X_columns = ['MEAN_TEMP', 'MAX_TEMP', 'MIN_TEMP', 'CUMULATIVE_PRCP', 'MEAN_WDSP', 'MEAN_DEWP', 'MEAN_STP', 'MEAN_VISIB',
+             'MAX_MXSPD']
+y_column = 'MEAN_NDVI'
 
-# 确保STATION_ID列是字符串类型
-df['STATION_ID'] = df['STATION_ID'].astype(str)
+# 初始化存储结果的字典
+results_dict = {}
 
-# 定义像元大小（250m x 250m）
-pixel_size = 250  # 米
+# 设定 NDVI 数据的时间单位范围
+ndvi_start = 13
+ndvi_end = 27
 
-# 定义5km x 5km范围内的像元数量
-num_pixels = 5000 // pixel_size  # 5000米 / 250米 = 20个像元
+# 获取 NDVI 数据
+ndvi_data_filtered = ndvi_data[(ndvi_data['UNIT_NUMBER'] >= ndvi_start) & (ndvi_data['UNIT_NUMBER'] <= ndvi_end)]
+ndvi_values = ndvi_data_filtered[y_column].values
 
-# 初始化结果列表
-results = []
+# 循环遍历每个时间窗口
+for i in range(7):
+    # 当前气象数据的时间单位范围
+    meteo_start = ndvi_start - i
+    meteo_end = ndvi_end - i
 
-# 遍历所有的NDVI图像
-input_folder = r'F:\modisdata\MOD09GQ\re_5\2013\ndviMVCten'
+    # 获取当前时间窗口的气象数据
+    current_window_data = meteorological_data[(meteorological_data['UNIT_NUMBER'] >= meteo_start) & (meteorological_data['UNIT_NUMBER'] <= meteo_end)].copy()
 
-for ndvi_file in os.listdir(input_folder):
-    if ndvi_file.endswith(".tif"):
-        print(f"处理文件: {ndvi_file}")  # 打印文件名以确认格式
-        with rasterio.open(os.path.join(input_folder, ndvi_file)) as src:
-            # 获取图像的地理变换矩阵
-            affine_transform = src.transform
-            width, height = src.width, src.height
+    # 合并NDVI数据
+    merged_data = pd.merge(current_window_data, ndvi_data_filtered, on='UNIT_NUMBER', how='inner')
 
-            # 获取图像的CRS
-            crs = src.crs
+    # 提取当前窗口内的NDVI值
+    y = merged_data[y_column].values
 
-            # 定义WGS84和Albers投影
-            transformer = Transformer.from_crs('epsg:4326', crs, always_xy=True)
+    # 存储当前窗口的结果
+    window_results = []
 
-            # 提取日期信息
-            try:
-                base_name = os.path.splitext(ndvi_file)[0]
-                parts = base_name.split('_')
-                if len(parts) != 3:
-                    raise ValueError("文件名格式不正确")
+    # 对于每个自变量
+    for column in X_columns:
+        X = merged_data[[column]].values
 
-                year_month, start_day_end_day = parts[1], parts[2]
-                year, month = map(int, year_month.split('-'))
-                start_day, end_day = map(int, start_day_end_day.split('-'))
-                date_range = f"{year}-{month:02d}-{start_day:02d}_{year}-{month:02d}-{end_day:02d}"
-            except (IndexError, ValueError) as e:
-                print(f"警告: 文件名 {ndvi_file} 的日期格式不正确，跳过该文件。错误信息: {e}")
-                continue
+        # 创建线性回归模型
+        model = LinearRegression()
 
-            for index, row in df.iterrows():
-                # 检查行数据类型
-                if not isinstance(row, pd.Series):
-                    print(f"警告: 行 {index} 数据类型错误，跳过此行。")
-                    continue
+        # 训练模型
+        model.fit(X, y)
 
-                # 打印行数据以确认格式
-                print(f"处理站点: {row['STATION_ID']}")  # 打印站点ID以确认格式
-                print(f"行数据: {row}")
+        # 预测
+        y_pred = model.predict(X)
 
-                lat, lon = row['LATITUDE'], row['LONGITUDE']
+        # 计算 R^2 值
+        r2 = r2_score(y, y_pred)
+        window_results.append((column, r2))
 
-                # 将经纬度转换为Albers投影下的坐标
-                x, y = transformer.transform(lon, lat)
+    # 将当前窗口的结果存入字典
+    results_dict[f'{meteo_start}-{meteo_end}'] = window_results
 
-                # 检查投影转换后的坐标是否有效
-                if np.isnan(x) or np.isnan(y):
-                    mean_ndvi = np.nan
-                    min_ndvi = np.nan
-                    max_ndvi = np.nan
-                else:
-                    # 将投影坐标转换为像元坐标
-                    col, row = ~affine_transform * (x, y)
+# 将结果整理成 DataFrame
+results_df = pd.DataFrame.from_dict(results_dict, orient='index').reset_index().melt(id_vars='index',
+                                                                                     var_name='Time Window',
+                                                                                     value_name='R2')
 
-                    # 确保像元坐标在图像范围内
-                    col_min = max(0, int(col - num_pixels // 2))
-                    col_max = min(width, int(col + num_pixels // 2))
-                    row_min = max(0, int(row - num_pixels // 2))
-                    row_max = min(height, int(row + num_pixels // 2))
+# 重命名列
+results_df.rename(columns={'index': 'Variable'}, inplace=True)
 
-                    # 读取像元区域的数据
-                    window = ((row_min, row_max), (col_min, col_max))
-                    data = src.read(1, window=window)
+# 保存结果到 CSV 文件
+results_file_path = r'D:\pyCharm\project\files\phenomena\r2_results_DARLAG.csv'
+results_df.to_csv(results_file_path, index=False)
+print(f"Results saved to '{results_file_path}'")
 
-                    # 检查数据是否有效
-                    if data.size == 0 or np.all(np.isnan(data)):
-                        mean_ndvi = np.nan
-                        min_ndvi = np.nan
-                        max_ndvi = np.nan
-                    else:
-                        data[np.where(data > 1)] = 1
-                        data[np.where(data < -1)] = -1
-                        # 计算NDVI值的统计量
-                        mean_ndvi = np.nanmean(data)
-                        min_ndvi = np.nanmin(data)
-                        max_ndvi = np.nanmax(data)
-
-                # 保存结果前再次检查行数据类型
-                if not isinstance(row, pd.Series):
-                    print(f"警告: 行 {index} 数据类型错误，跳过此行。")
-                    continue
-
-                # 保存结果
-                results.append({
-                    'STATION_ID': row['STATION_ID'],
-                    'LATITUDE': row['LATITUDE'],
-                    'LONGITUDE': row['LONGITUDE'],
-                    'DATE_RANGE': date_range,
-                    'MEAN_NDVI': mean_ndvi,
-                    'MIN_NDVI': min_ndvi,
-                    'MAX_NDVI': max_ndvi
-                })
-
-# 将结果转换为DataFrame
-result_df = pd.DataFrame(results)
-
-# 保存结果到CSV文件
-output_file = r'F:\modisdata\MOD09GQ\re_5\2013\results.csv'
-result_df.to_csv(output_file, index=False)
-
-print("处理完成，结果已保存到指定文件。")
+# 输出每个时间窗口的 R^2 值
+print("\nR^2 values for each time window and variable:")
+print(results_df)

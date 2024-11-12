@@ -30,15 +30,15 @@ for column in X_columns:
     r2 = r2_score(y, y_pred)
     results.append((column, r2))
 
-    # 可视化结果
-    plt.figure(figsize=(10, 5))
-    plt.scatter(X, y, color='blue', label='Actual Data')
-    plt.plot(X, y_pred, color='red', label='Predicted Line')
-    plt.xlabel(column)
-    plt.ylabel('MEAN_NDVI')
-    plt.title(f'Linear Regression Model for {column}')
-    plt.legend()
-    plt.show()
+    # # 可视化结果
+    # plt.figure(figsize=(10, 5))
+    # plt.scatter(X, y, color='blue', label='Actual Data')
+    # plt.plot(X, y_pred, color='red', label='Predicted Line')
+    # plt.xlabel(column)
+    # plt.ylabel('MEAN_NDVI')
+    # plt.title(f'Linear Regression Model for {column}')
+    # plt.legend()
+    # plt.show()
 
 # 打印每个自变量的 R^2 值
 print("R^2 values for each variable:")

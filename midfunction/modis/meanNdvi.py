@@ -6,7 +6,7 @@ from pyproj import Transformer
 
 # 手动输入气象站的经纬度信息
 stations = [
-    {'STATION_ID': 'STA1', 'LATITUDE': 34.9166666, 'LONGITUDE': 98.2166666},
+    {'STATION_ID': 'STA1', 'LATITUDE': 33.75, 'LONGITUDE': 99.65},
     # 添加更多的气象站信息
 ]
 
@@ -63,9 +63,10 @@ for ndvi_file in os.listdir(input_folder):
                     print(f"警告: 行 {index} 数据类型错误，跳过此行。")
                     continue
 
-                # 打印行数据以确认格式
-                print(f"处理站点: {station_row['STATION_ID']}")  # 打印站点ID以确认格式
-                print(f"行数据: {station_row}")
+                # # 打印行数据以确认格式
+                # print(f"处理站点: {station_row['STATION_ID']}")  # 打印站点ID以确认格式
+                # print(f"行数据: {station_row}")
+                # print(f"行数据类型: {type(station_row)}")  # 打印行数据类型
 
                 lat, lon = station_row['LATITUDE'], station_row['LONGITUDE']
 
@@ -79,13 +80,13 @@ for ndvi_file in os.listdir(input_folder):
                     max_ndvi = np.nan
                 else:
                     # 将投影坐标转换为像元坐标
-                    col, row_pixel = ~affine_transform * (x, y)
+                    col, row = ~affine_transform * (x, y)
 
                     # 确保像元坐标在图像范围内
                     col_min = max(0, int(col - num_pixels // 2))
                     col_max = min(width, int(col + num_pixels // 2))
-                    row_min = max(0, int(row_pixel - num_pixels // 2))
-                    row_max = min(height, int(row_pixel + num_pixels // 2))
+                    row_min = max(0, int(row - num_pixels // 2))
+                    row_max = min(height, int(row + num_pixels // 2))
 
                     # 读取像元区域的数据
                     window = ((row_min, row_max), (col_min, col_max))
@@ -104,6 +105,15 @@ for ndvi_file in os.listdir(input_folder):
                         min_ndvi = np.nanmin(data)
                         max_ndvi = np.nanmax(data)
 
+                # 再次检查行数据类型
+                if not isinstance(station_row, pd.Series):
+                    print(f"警告: 行 {index} 数据类型错误，跳过此行。")
+                    continue
+
+                # # 保存结果前再次打印行数据类型
+                # print(f"保存结果前的行数据类型: {type(station_row)}")
+                # print(f"保存结果前的行数据: {station_row}")
+
                 # 保存结果
                 results.append({
                     'STATION_ID': station_row['STATION_ID'],
@@ -119,7 +129,7 @@ for ndvi_file in os.listdir(input_folder):
 result_df = pd.DataFrame(results)
 
 # 保存结果到CSV文件
-output_file = r'F:\modisdata\MOD09GQ\re_5\2013\results.csv'
+output_file = r'F:\modisdata\MOD09GQ\re_5\2013\results_DARLAG.csv'
 result_df.to_csv(output_file, index=False)
 
 print("处理完成，结果已保存到指定文件。")
