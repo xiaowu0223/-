@@ -155,7 +155,6 @@ def process_file(file_path):
 def main():
     # 确保输出目录存在
     os.makedirs(output_dir, exist_ok=True)
-    print(base_dir)
     # 遍历所有文件夹和文件
     for root, dirs, files in os.walk(base_dir):
         for file in files:

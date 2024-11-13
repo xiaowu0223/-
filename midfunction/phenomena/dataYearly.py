@@ -23,36 +23,19 @@ def process_csv(file_path, filename):
         raise ValueError(f"File {file_path} does not contain LATITUDE, LONGITUDE, or ELEVATION columns")
 
     # 添加文件名列
-    df['FILENAME'] = filename
+    df['FILENAME'] = df['NAME']
 
     # 数据预处理
-    # 将温度单位从0.1华氏度转换为摄氏度
+    # 将温度单位从华氏度转换为摄氏度
     df['TEMP'] = (df['TEMP'] - 32) * 5 / 9
     df['MAX'] = (df['MAX'] - 32) * 5 / 9
     df['MIN'] = (df['MIN'] - 32) * 5 / 9
 
-    # 将露点单位从0.1华氏度转换为摄氏度
-    df['DEWP'] = (df['DEWP'] - 32) * 5 / 9
-
-    # 将海平面气压单位从0.1毫巴转换为百帕
-    df['SLP'] = df['SLP']
-
-    # 将站压力单位从0.1毫巴转换为百帕
-    df['STP'] = df['STP']
-
-    # 将能见度单位从0.1英里转换为千米
-    df['VISIB'] = df['VISIB'] * 1.60934
-
-    # 将风速单位从0.1节转换为米/秒
+    # 将风速单位从节转换为米/秒
     df['WDSP'] = df['WDSP'] * 0.514444
-    df['MXSPD'] = df['MXSPD'] * 0.514444
-    df['GUST'] = df['GUST'] * 0.514444
 
     # 将降水量单位从0.01英寸转换为毫米
-    df['PRCP'] = df['PRCP'] * 100.0 * 25.4
-
-    # 将积雪厚度单位从0.1英寸转换为厘米
-    df['SNDP'] = df['SNDP'] * 2.54
+    df['PRCP'] = df['PRCP'] * 0.254
 
     # 计算年数据
     df['DATE'] = pd.to_datetime(df['DATE'])
@@ -60,33 +43,19 @@ def process_csv(file_path, filename):
 
     yearly_data = df.groupby([df.index.year, 'STATION', 'FILENAME']).agg({
         'TEMP': 'mean',  # 年平均温度
-        'DEWP': 'mean',  # 年平均露点
-        'SLP': 'mean',  # 年平均海平面气压
-        'STP': 'mean',  # 年平均站压力
-        'VISIB': 'mean',  # 年平均能见度
         'WDSP': 'mean',  # 年平均风速
-        'MXSPD': 'max',  # 年最大持续风速
-        'GUST': 'max',  # 年最大阵风
         'MAX': 'max',  # 年最高温度
         'MIN': 'min',  # 年最低温度
         'PRCP': 'sum',  # 年累计降水量
-        'SNDP': 'max'  # 年最大积雪厚度
     }).reset_index()
 
     yearly_data.rename(columns={
         'DATE': 'YEAR',
-        'TEMP': 'MEAN_TEMP_C',
-        'DEWP': 'MEAN_DEWP_C',
-        'SLP': 'MEAN_SLP_hPa',
-        'STP': 'MEAN_STP_hPa',
-        'VISIB': 'MEAN_VISIB_km',
-        'WDSP': 'MEAN_WDSP_m/s',
-        'MXSPD': 'MAX_MXSPD_m/s',
-        'GUST': 'MAX_GUST_m/s',
-        'MAX': 'MAX_TEMP_C',
-        'MIN': 'MIN_TEMP_C',
-        'PRCP': 'TOTAL_PRCP_mm',
-        'SNDP': 'MAX_SNDP_cm'
+        'TEMP': 'MEAN_TEMP',
+        'WDSP': 'MEAN_WDSP',
+        'MAX': 'MAX_TEMP',
+        'MIN': 'MIN_TEMP',
+        'PRCP': 'TOTAL_PRCP',
     }, inplace=True)
 
     # 将 LATITUDE, LONGITUDE, ELEVATION 列添加到 yearly_data 中
@@ -98,8 +67,8 @@ def process_csv(file_path, filename):
 
 
 def main():
-    base_dir = r'/files/phenomena/ori'
-    output_dir = r'/files/phenomena/handled'
+    base_dir = r'D:\pyCharm\project\files\phenomena\ori'
+    output_dir = r'D:\pyCharm\project\files\phenomena\handled'
 
     # 确保输出目录存在
     os.makedirs(output_dir, exist_ok=True)

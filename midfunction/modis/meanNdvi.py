@@ -27,6 +27,10 @@ results = []
 
 # 遍历所有的NDVI图像
 input_folder = r'F:\modisdata\MOD09GQ\re_5\2013\ndviMVCten'
+output_folder = r'F:\modisdata\MOD09GQ\re_5\2013\test'
+
+# 确保输出文件夹存在
+os.makedirs(output_folder, exist_ok=True)
 
 for ndvi_file in os.listdir(input_folder):
     if ndvi_file.endswith(".tif"):
@@ -62,11 +66,6 @@ for ndvi_file in os.listdir(input_folder):
                 if not isinstance(station_row, pd.Series):
                     print(f"警告: 行 {index} 数据类型错误，跳过此行。")
                     continue
-
-                # # 打印行数据以确认格式
-                # print(f"处理站点: {station_row['STATION_ID']}")  # 打印站点ID以确认格式
-                # print(f"行数据: {station_row}")
-                # print(f"行数据类型: {type(station_row)}")  # 打印行数据类型
 
                 lat, lon = station_row['LATITUDE'], station_row['LONGITUDE']
 
@@ -105,14 +104,23 @@ for ndvi_file in os.listdir(input_folder):
                         min_ndvi = np.nanmin(data)
                         max_ndvi = np.nanmax(data)
 
-                # 再次检查行数据类型
-                if not isinstance(station_row, pd.Series):
-                    print(f"警告: 行 {index} 数据类型错误，跳过此行。")
-                    continue
+                        # 保存采样点的TIFF数据
+                        sample_file_name = f"{station_row['STATION_ID']}_{date_range}.tif"
+                        sample_file_path = os.path.join(output_folder, sample_file_name)
 
-                # # 保存结果前再次打印行数据类型
-                # print(f"保存结果前的行数据类型: {type(station_row)}")
-                # print(f"保存结果前的行数据: {station_row}")
+                        # 创建新的TIFF文件
+                        with rasterio.open(
+                            sample_file_path,
+                            'w',
+                            driver='GTiff',
+                            height=data.shape[0],
+                            width=data.shape[1],
+                            count=1,
+                            dtype=data.dtype,
+                            crs=crs,
+                            transform=rasterio.Affine(pixel_size, 0, col_min * pixel_size, 0, -pixel_size, row_min * pixel_size)
+                        ) as dst:
+                            dst.write(data, 1)
 
                 # 保存结果
                 results.append({
@@ -129,7 +137,7 @@ for ndvi_file in os.listdir(input_folder):
 result_df = pd.DataFrame(results)
 
 # 保存结果到CSV文件
-output_file = r'F:\modisdata\MOD09GQ\re_5\2013\results_DARLAG.csv'
+output_file = r'F:\modisdata\MOD09GQ\re_5\2013\results.csv'
 result_df.to_csv(output_file, index=False)
 
 print("处理完成，结果已保存到指定文件。")

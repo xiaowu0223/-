@@ -2,21 +2,25 @@ import pandas as pd
 import numpy as np
 import statsmodels.api as sm
 from sklearn.preprocessing import StandardScaler
-'''
-多元回归(气温/降水/日照），与7/8月平均ndvi回归。
-'''
+
 # 读取 Excel 文件
-file_path = r'D:\pyCharm\project\files\phenomena\test.csv'
+file_path = r'D:\pyCharm\project\files\phenomena\2013_test.csv'
 df = pd.read_csv(file_path)
 
 # 显示原始数据
 print("Original Data:")
 print(df.head())
 
+# 检查并处理缺失值
+print("\nChecking for missing values:")
+print(df.isnull().sum())
+
+# 删除包含缺失值的行
+df.dropna(inplace=True)
+
 # 选择参与回归的自变量
-# X = df[['temperature', 'precipitation']]
-X = df[[ 'MEAN_TEMP','MEAN_WDSP']]
-# MEAN_TEMP	MAX_TEMP	MIN_TEMP	CUMULATIVE_PRCP	MEAN_WDSP	MEAN_DEWP	MEAN_STP	MEAN_VISIB	MAX_MXSPD
+X = df[['MEAN_TEMP', 'TOTAL_PRCP']]
+
 # 假设因变量是 'ndvi'
 y = df['MEAN_NDVI']
 
@@ -36,19 +40,6 @@ results = model.fit()
 # 获取标准化回归系数和p值
 standardized_coefficients = results.params[1:]  # 排除常数项
 p_values = results.pvalues[1:]  # 排除常数项
-
-# 打印标准化回归系数和p值
-print("\nStandardized Coefficients and P-values:")
-for var, coef, p_value in zip(X.columns, standardized_coefficients, p_values):
-    print(f"{var}: Coefficient = {coef}, P-value = {p_value}")
-
-# 创建一个新的 DataFrame 来存储参与回归的数据
-result_df = X.copy()
-result_df['ndvi'] = y
-
-# 获取标准化回归系数和p值
-standardized_coefficients = results.params[1:]  # 排除常数项
-p_values = results.pvalues[1:].round(6)  # 排除常数项并保留六位小数
 
 # 打印标准化回归系数和p值
 print("\nStandardized Coefficients and P-values:")
