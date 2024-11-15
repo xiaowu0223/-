@@ -30,7 +30,7 @@
 * R2.py:计算皮尔逊相关系数
 * R2_M.py:批量计算相关系数及对应p值
 * test：修改对应代码时先修改test,数据正确后copy至对应代码文件。
-* 
+
 
 ## 一些问题
 * 大部分库都是直接使用conda install -c conda-forge 库名 安装
