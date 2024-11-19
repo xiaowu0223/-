@@ -4,7 +4,7 @@ import statsmodels.api as sm
 from sklearn.preprocessing import StandardScaler
 
 # 读取 Excel 文件
-file_path = r'D:\pyCharm\project\files\phenomena\2013_test.csv'
+file_path = r'D:\pyCharm\project\files\phenomena\est.csv'
 df = pd.read_csv(file_path)
 
 # 显示原始数据
@@ -18,8 +18,8 @@ print(df.isnull().sum())
 # 删除包含缺失值的行
 df.dropna(inplace=True)
 
-# 选择参与回归的自变量
-X = df[['MEAN_TEMP', 'TOTAL_PRCP']]
+# 选择参与回归的自变量 MEAN_NDVI,MEAN_TEMP,CUMULATIVE_PRCP,MEAN_WDSP,MEAN_VAPOR_PRESSURE
+X = df[['MEAN_TEMP', 'CUMULATIVE_PRCP', 'MEAN_WDSP', 'MEAN_VAPOR_PRESSURE']]
 
 # 假设因变量是 'ndvi'
 y = df['MEAN_NDVI']

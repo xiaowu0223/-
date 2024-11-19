@@ -15,11 +15,11 @@ df['STATION_ID'] = df['STATION_ID'].astype(str)
 pixel_size = 250  # 米
 
 # 定义5km x 5km范围内的像元数量
-num_pixels = 15000 // pixel_size  # 5000米 / 250米 = 20个像元
+num_pixels = 10000 // pixel_size  # 5000米 / 250米 = 20个像元
 
 # 遍历所有的NDVI图像
-input_folder = r'F:\modisdata\MOD09GQ\re_5\2013\ndviMVCten'
-output_folder = r'F:\modisdata\MOD09GQ\re_5\2013\results'
+input_folder = r'F:\modisdata\MOD09GQ\re_5\ndviMVCten'
+output_folder = r'F:\modisdata\MOD09GQ\re_5\results'
 
 # 确保输出目录存在
 os.makedirs(output_folder, exist_ok=True)

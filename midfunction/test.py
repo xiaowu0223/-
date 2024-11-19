@@ -1,80 +1,99 @@
 import pandas as pd
 import numpy as np
-from sklearn.linear_model import LinearRegression
+import statsmodels.api as sm
+from sklearn.preprocessing import StandardScaler
+from sklearn.linear_model import Ridge
 from sklearn.metrics import r2_score
+import seaborn as sns
 import matplotlib.pyplot as plt
+from statsmodels.stats.outliers_influence import variance_inflation_factor
 
-# 加载数据
-meteorological_data = pd.read_csv(r'D:\pyCharm\project\files\phenomena\decadal\2013_DARLAG_CH.csv')
-ndvi_data = pd.read_csv(r'F:\modisdata\MOD09GQ\re_5\2013\results_DARLAG.csv')  # 确保路径正确
+# 读取 Excel 文件
+file_path = r'D:\pyCharm\project\files\phenomena\est.csv'
+df = pd.read_csv(file_path)
 
-# 提取自变量和因变量
-X_columns = ['MEAN_TEMP', 'MAX_TEMP', 'MIN_TEMP', 'CUMULATIVE_PRCP', 'MEAN_WDSP', 'MEAN_DEWP', 'MEAN_STP', 'MEAN_VISIB',
-             'MAX_MXSPD']
-y_column = 'MEAN_NDVI'
+# 显示原始数据
+print("Original Data:")
+print(df.head())
 
-# 初始化存储结果的字典
-results_dict = {}
+# 检查并处理缺失值
+print("\nChecking for missing values:")
+print(df.isnull().sum())
 
-# 设定 NDVI 数据的时间单位范围
-ndvi_start = 13
-ndvi_end = 27
+# 删除包含缺失值的行
+df.dropna(inplace=True)
 
-# 获取 NDVI 数据
-ndvi_data_filtered = ndvi_data[(ndvi_data['UNIT_NUMBER'] >= ndvi_start) & (ndvi_data['UNIT_NUMBER'] <= ndvi_end)]
-ndvi_values = ndvi_data_filtered[y_column].values
+# 选择参与回归的自变量 MEAN_TEMP, CUMULATIVE_PRCP, MEAN_WDSP
+X = df[['MEAN_TEMP', 'CUMULATIVE_PRCP', 'MEAN_WDSP']]
 
-# 循环遍历每个时间窗口
-for i in range(7):
-    # 当前气象数据的时间单位范围
-    meteo_start = ndvi_start - i
-    meteo_end = ndvi_end - i
+# 假设因变量是 'MEAN_NDVI'
+y = df['MEAN_NDVI']
 
-    # 获取当前时间窗口的气象数据
-    current_window_data = meteorological_data[(meteorological_data['UNIT_NUMBER'] >= meteo_start) & (meteorological_data['UNIT_NUMBER'] <= meteo_end)].copy()
+# 标准化自变量数据
+scaler = StandardScaler()
+X_standardized = scaler.fit_transform(X)
 
-    # 合并NDVI数据
-    merged_data = pd.merge(current_window_data, ndvi_data_filtered, on='UNIT_NUMBER', how='inner')
+# 创建 Ridge 回归模型
+ridge_model = Ridge(alpha=1.0)
 
-    # 提取当前窗口内的NDVI值
-    y = merged_data[y_column].values
+# 拟合模型
+ridge_model.fit(X_standardized, y)
 
-    # 存储当前窗口的结果
-    window_results = []
+# 获取回归系数
+ridge_coefficients = ridge_model.coef_
 
-    # 对于每个自变量
-    for column in X_columns:
-        X = merged_data[[column]].values
+# 打印标准化回归系数
+print("\nRidge Regression Coefficients:")
+for var, coef in zip(X.columns, ridge_coefficients):
+    print(f"{var}: Coefficient = {coef}")
 
-        # 创建线性回归模型
-        model = LinearRegression()
+# 计算 R^2 值
+y_pred = ridge_model.predict(X_standardized)
+r2 = r2_score(y, y_pred)
+print(f"\nR^2 Value: {r2}")
 
-        # 训练模型
-        model.fit(X, y)
+# 检查相关性
+correlation_matrix = df.corr()
+print("\nCorrelation Matrix:")
+print(correlation_matrix)
 
-        # 预测
-        y_pred = model.predict(X)
+# 可视化相关性矩阵
+plt.figure(figsize=(10, 8))
+sns.heatmap(correlation_matrix, annot=True, cmap='coolwarm')
+plt.title('Correlation Matrix')
+plt.show()
 
-        # 计算 R^2 值
-        r2 = r2_score(y, y_pred)
-        window_results.append((column, r2))
+# 检查多重共线性
+vif_data = pd.DataFrame()
+vif_data["Variable"] = X.columns
+vif_data["VIF"] = [variance_inflation_factor(X.values, i) for i in range(X.shape[1])]
+print("\nVariance Inflation Factor (VIF):")
+print(vif_data)
 
-    # 将当前窗口的结果存入字典
-    results_dict[f'{meteo_start}-{meteo_end}'] = window_results
+# 创建一个新的 DataFrame 来存储参与回归的数据
+result_df = X.copy()
+result_df['MEAN_NDVI'] = y
 
-# 将结果整理成 DataFrame
-results_df = pd.DataFrame.from_dict(results_dict, orient='index').reset_index().melt(id_vars='index',
-                                                                                     var_name='Time Window',
-                                                                                     value_name='R2')
+# 添加标准化回归系数和R^2值到结果 DataFrame
+coefficients_df = pd.DataFrame({
+    'Variable': X.columns,
+    'Ridge Coefficient': ridge_coefficients
+})
 
-# 重命名列
-results_df.rename(columns={'index': 'Variable'}, inplace=True)
+# 创建一个 ExcelWriter 对象
+output_file_path = r'D:\pyCharm\project\files\phenomena\xxy.xlsx'
+with pd.ExcelWriter(output_file_path) as writer:
+    # 保存原始数据
+    df.to_excel(writer, sheet_name='Original Data', index=False)
 
-# 保存结果到 CSV 文件
-results_file_path = r'D:\pyCharm\project\files\phenomena\r2_results_DARLAG.csv'
-results_df.to_csv(results_file_path, index=False)
-print(f"Results saved to '{results_file_path}'")
+    # 保存标准化后的数据
+    standardized_data_df = pd.DataFrame(X_standardized, columns=X.columns)
+    standardized_data_df.to_excel(writer, sheet_name='Standardized Data', index=False)
 
-# 输出每个时间窗口的 R^2 值
-print("\nR^2 values for each time window and variable:")
-print(results_df)
+    # 保存参与回归的数据
+    result_df.to_excel(writer, sheet_name='Data for Regression', index=False)
+
+    # 保存标准化回归系数和R^2值
+    coefficients_df.to_excel(writer, sheet_name='Coefficients', index=False)
+
+print(f"\nResults saved to '{output_file_path}'")

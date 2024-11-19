@@ -2,8 +2,8 @@ import pandas as pd
 import statsmodels.api as sm
 from sklearn.preprocessing import StandardScaler
 
-# 读取  文件
-file_path = r'D:\pyCharm\project\files\phenomena\test.csv'
+# 读取文件
+file_path = r'D:\pyCharm\project\files\phenomena\est.csv'
 df = pd.read_csv(file_path)
 
 # 选择自变量和因变量
@@ -13,10 +13,9 @@ y = df['MEAN_NDVI']
 # 标准化数据
 scaler = StandardScaler()
 X_scaled = scaler.fit_transform(X)
-y_scaled = scaler.fit_transform(y.values.reshape(-1, 1)).flatten()
 
 # 定义逐步回归函数
-def stepwise_selection(X, y, initial_list=[], threshold_in=0.01, threshold_out=0.05, verbose=True):
+def stepwise_selection(X, y, initial_list=[], threshold_in=0.1, threshold_out=0.15, verbose=True):
     included = list(initial_list)
     while True:
         changed = False
@@ -51,11 +50,11 @@ def stepwise_selection(X, y, initial_list=[], threshold_in=0.01, threshold_out=0
     return included
 
 # 进行逐步回归
-selected_features = stepwise_selection(pd.DataFrame(X_scaled, columns=X.columns), y_scaled)
+selected_features = stepwise_selection(pd.DataFrame(X_scaled, columns=X.columns), y)
 
 # 构建最终模型
 final_X = pd.DataFrame(X_scaled, columns=X.columns)[selected_features]
-final_model = sm.OLS(y_scaled, sm.add_constant(final_X)).fit()
+final_model = sm.OLS(y, sm.add_constant(final_X)).fit()
 
 # 输出模型摘要
 print(final_model.summary())

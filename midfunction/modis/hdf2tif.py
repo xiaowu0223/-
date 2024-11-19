@@ -182,8 +182,68 @@ def match(outputfilePath, inputfilePath1, inputfilePath2):
     inputfileList1 = os.listdir(inputfilePath1)
     inputfileList2 = os.listdir(inputfilePath2)
     for i in range(len(inputfileList1)):
-        gdal.Warp(outputfilePath + '/' + inputfileList1[i].split('.')[0]+'.tif',
+        outName = outputfilePath + '/' + inputfileList1[i].split('.')[0] + '.tif'
+        gdal.Warp(outName,
                   [inputfilePath1 + '/' + inputfileList1[i], inputfilePath2 + '/' + inputfileList2[i]], options=[])
+        print('{filename} deal end '.format(filename=outName))
+
+# ndvi计算
+def ndvi(reddir, nirdir, outputpath):
+    redList = os.listdir(reddir)
+    nirList = os.listdir(nirdir)
+
+    for i in range(len(redList)):
+        filename = redList[i].split('_')[0]
+        redPath = reddir + '/' + redList[i]
+        nirPath = nirdir + '/' + nirList[i]
+        dataset1 = gdal.Open(redPath)
+        dataset2 = gdal.Open(nirPath)
+
+        # 红波段
+        R = dataset1.ReadAsArray().astype(np.float32)
+        R[np.where(R > 16000)] = np.nan
+        R[np.where(R < -100)] = np.nan
+        # R[np.where(R == 2)] = np.nan
+
+        # 近红外波段
+        NIR = dataset2.ReadAsArray().astype(np.float32)
+        NIR[np.where(NIR > 16000)] = np.nan
+        NIR[np.where(NIR < -100)] = np.nan
+        # NIR[np.where(R == 2)] = np.nan
+
+        # 计算ndvi
+        ndvi = (NIR - R) / (NIR + R)
+        ndvi[np.where(ndvi > 1)] = 1
+        ndvi[np.where(ndvi < -1)] = -1
+
+        # NAN——>0
+        # nan_index = np.isnan(ndvi)
+        # ndvi[nan_index] = 0
+
+        # plt.imshow(ndvi, vmin=-1, vmax=1, cmap=diverging.RdYlGn_3.mpl_colormap)
+        # # 添加色带
+        # plt.colorbar()
+        # # 用来正确显示中文
+        # plt.rcParams['font.sans-serif'] = ['SimHei']
+        # # 用来正确显示负号
+        # plt.rcParams['axes.unicode_minus'] = False
+        # # 添加标题
+        # plt.title('植被覆盖度(30m)')
+        # # plt.savefig('F:/data/高分/maduo/gaofen_maduo.png', dpi=350)
+        # plt.show()
+        # plt.clf
+
+        # 创建tif
+        outName=outputpath+'/'+filename.split('.')[0] + '_ndvi.tif'
+        tif_driver = gdal.GetDriverByName('GTiff')
+        out_ds = tif_driver.Create(outName, dataset1.RasterXSize, dataset1.RasterYSize, 1, gdal.GDT_Float32)
+        # 设置投影坐标
+        out_ds.SetProjection(dataset1.GetProjection())
+        out_ds.SetGeoTransform(dataset1.GetGeoTransform())
+        # 写入数据
+        out_band = out_ds.GetRasterBand(1)
+        out_band.WriteArray(ndvi)
+        print('{filename} deal end '.format(filename=outName))
 
 # start = time.time()
 #
@@ -192,34 +252,43 @@ def match(outputfilePath, inputfilePath1, inputfilePath2):
 # end = time.time()
 # print('deal spend: {s} s'.format(s=end - start))
 
-# 裁剪
+# # 裁剪
+# start = time.time()
+# cut(r'F:\modisdata\MOD09GQ\re_1\h25v05\nir',
+#     r'F:\modisdata\MOD09GQ\re_2\h25v05\nir',
+#     r'F:\modisdata\MOD09GQ\1.shp')
+#     # r'F:\data\shpfile\waternull.shp')
+#     # r'D:\rh\shpfile\maduo_jv.shp')
+# end = time.time()
+# print('deal spend: {s} s'.format(s=end - start))
+#
+# start = time.time()
+# cal(r'F:\modisdata\MOD09GQ\re_2\h25v05\nir',
+#     r'F:\modisdata\MOD09GQ\re_3\h25v05\nir', 1)
+# end = time.time()
+# print('cal deal spend: {s} s'.format(s=end - start))
+
+# start = time.time()
+# reproject(r'F:\modisdata\MOD09GQ\re_3\h25v05\nir',
+#           r'F:\modisdata\MOD09GQ\re_4\h25v05\nir',
+#           '+proj=aea +lat_0=0 +lon_0=105 +lat_1=25 +lat_2=47 +x_0=0 +y_0=0 +datum=WGS84 +units=m +no_defs')
+# end = time.time()
+# print('reprojection deal spend: {s} s'.format(s=end - start))
+
 start = time.time()
-cut(r'F:\modisdata\MOD09GQ\re_1\h25v05\nir',
-    r'F:\modisdata\MOD09GQ\re_2\h25v05\nir',
-    r'F:\modisdata\MOD09GQ\1.shp')
-    # r'F:\data\shpfile\waternull.shp')
-    # r'D:\rh\shpfile\maduo_jv.shp')
+outputfilePath = r'F:\modisdata\MOD09GQ\re_5\red'
+inputfilePath1 = r'F:\modisdata\MOD09GQ\re_4\h25v05\red'
+inputfilePath2 = r'F:\modisdata\MOD09GQ\re_4\h26v05\red'
+match(outputfilePath,
+      inputfilePath1,
+      inputfilePath2)
 end = time.time()
 print('deal spend: {s} s'.format(s=end - start))
 
+# ndvi计算
 start = time.time()
-cal(r'F:\modisdata\MOD09GQ\re_2\h25v05\nir',
-    r'F:\modisdata\MOD09GQ\re_3\h25v05\nir', 1)
+ndvi(r'F:\modisdata\MOD09GQ\re_5\red',
+     r'F:\modisdata\MOD09GQ\re_5\nir',
+     r'F:\modisdata\MOD09GQ\re_5\ndvi')
 end = time.time()
-print('cal deal spend: {s} s'.format(s=end - start))
-
-start = time.time()
-reproject(r'F:\modisdata\MOD09GQ\re_3\h25v05\nir',
-          r'F:\modisdata\MOD09GQ\re_4\h25v05\nir',
-          '+proj=aea +lat_0=0 +lon_0=105 +lat_1=25 +lat_2=47 +x_0=0 +y_0=0 +datum=WGS84 +units=m +no_defs')
-end = time.time()
-print('reprojection deal spend: {s} s'.format(s=end - start))
-
-start = time.time()
-outputfilePath = r'F:\modisdata\MOD09GQ\re_5\nir'
-inputfilePath1 = r'F:\modisdata\MOD09GQ\re_4\h25v05\nir'
-inputfilePath2 = r'F:\modisdata\MOD09GQ\re_4\h26v05\nir'
-match(outputfilePath, inputfilePath1, inputfilePath2)
-end = time.time()
-print('deal spend: {s} s'.format(s=end - start))
 
