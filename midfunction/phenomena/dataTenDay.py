@@ -27,6 +27,7 @@ def process_file(file_path):
     if 'DATE' not in df.columns:
         raise ValueError(f"文件 {file_path} 中没有 'DATE' 列")
 
+
     # 转换日期列
     df['DATE'] = pd.to_datetime(df['DATE'], format='%Y-%m-%d', errors='coerce')
 
@@ -42,7 +43,7 @@ def process_file(file_path):
     fill_value_threshold = 99
 
     # 替换所有可能包含填充值的列
-    columns_to_check = ['TEMP', 'MAX', 'MIN', 'DEWP', 'SLP', 'STP', 'VISIB', 'WDSP', 'MXSPD', 'GUST', 'PRCP', 'SNDP']
+    columns_to_check = ['TEMP', 'MAX', 'MIN', 'WDSP', 'PRCP']
     for col in columns_to_check:
         df.loc[df[col] >= fill_value_threshold, col] = 0
 
@@ -52,28 +53,11 @@ def process_file(file_path):
     df['MAX'] = (df['MAX'] - 32) * 5 / 9
     df['MIN'] = (df['MIN'] - 32) * 5 / 9
 
-    # 将露点单位从华氏度转换为摄氏度
-    df['DEWP'] = (df['DEWP'] - 32) * 5 / 9
-
-    # 将海平面气压单位从毫巴转换为百帕
-    df['SLP'] = df['SLP']
-
-    # 将站压力单位从毫巴转换为百帕
-    df['STP'] = df['STP']
-
-    # 将能见度单位从英里转换为千米
-    df['VISIB'] = df['VISIB'] * 1.60934
-
     # 将风速单位从节转换为米/秒
     df['WDSP'] = df['WDSP'] * 0.514444
-    df['MXSPD'] = df['MXSPD'] * 0.514444
-    df['GUST'] = df['GUST'] * 0.514444
 
     # 将降水量单位从0.01英寸转换为毫米
     df['PRCP'] = df['PRCP'] * 0.254
-
-    # 将积雪厚度单位从0.1英寸转换为厘米
-    df['SNDP'] = df['SNDP'] * 2.54
 
     # 计算实际蒸汽压
     df['VAPOR_PRESSURE'] = df['DEWP'].apply(calculate_vapor_pressure_from_dew_point)
@@ -104,13 +88,13 @@ def process_file(file_path):
             'MIN': 'min',    # 最低气温
             'PRCP': 'sum',   # 累计降水
             'WDSP': 'mean',  # 平均风速
-            'SNDP': 'max',   # 最大积雪深度
-            'DEWP': 'mean',  # 平均露点
-            'SLP': 'mean',   # 平均海平面气压
-            'STP': 'mean',   # 平均站压力
-            'VISIB': 'mean', # 平均能见度
-            'MXSPD': 'max',  # 最大持续风速
-            'GUST': 'max',   # 最大阵风
+            # 'SNDP': 'max',   # 最大积雪深度
+            # 'DEWP': 'mean',  # 平均露点
+            # 'SLP': 'mean',   # 平均海平面气压
+            # 'STP': 'mean',   # 平均站压力
+            # 'VISIB': 'mean', # 平均能见度
+            # 'MXSPD': 'max',  # 最大持续风速
+            # 'GUST': 'max',   # 最大阵风
             'VAPOR_PRESSURE': 'mean'  # 平均蒸汽压
         }).reset_index()
 
@@ -121,13 +105,13 @@ def process_file(file_path):
             'MIN': 'MIN_TEMP',
             'PRCP': 'CUMULATIVE_PRCP',
             'WDSP': 'MEAN_WDSP',
-            'SNDP': 'MAX_SNDP',
-            'DEWP': 'MEAN_DEWP',
-            'SLP': 'MEAN_SLP',
-            'STP': 'MEAN_STP',
-            'VISIB': 'MEAN_VISIB',
-            'MXSPD': 'MAX_MXSPD',
-            'GUST': 'MAX_GUST',
+            # 'SNDP': 'MAX_SNDP',
+            # 'DEWP': 'MEAN_DEWP',
+            # 'SLP': 'MEAN_SLP',
+            # 'STP': 'MEAN_STP',
+            # 'VISIB': 'MEAN_VISIB',
+            # 'MXSPD': 'MAX_MXSPD',
+            # 'GUST': 'MAX_GUST',
             'VAPOR_PRESSURE': 'MEAN_VAPOR_PRESSURE'
         }, inplace=True)
 

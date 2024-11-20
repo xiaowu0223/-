@@ -1,3 +1,5 @@
+from datetime import time
+
 import geopandas as gpd
 import pandas as pd
 import numpy as np
@@ -6,9 +8,37 @@ from mgwr.sel_bw import Sel_BW
 import matplotlib.pyplot as plt
 import seaborn as sns
 from sklearn.linear_model import LinearRegression
+from dateutil.parser import parse
+from calendar import monthrange
 
 # 读取数据
-data = pd.read_csv('path_to_your_data.csv')
+data = pd.read_csv(r'D:\pyCharm\project\files\phenomena\1.csv')
+
+
+# 定义一个函数来修正不合法的日期
+def fix_date(date_str):
+    try:
+        return parse(date_str)
+    except ValueError:
+        year, month, day = map(int, date_str.split('-'))
+        max_day = monthrange(year, month)[1]
+        if day > max_day:
+            day = max_day
+        return parse(f'{year}-{month:02d}-{day:02d}')
+
+
+# 分割日期范围并提取起始和结束日期
+data[['start_date', 'end_date']] = data['DATE_RANGE'].str.split('_', expand=True)
+
+# 修正并转换日期字符串为 datetime 对象
+data['start_date'] = data['start_date'].apply(fix_date)
+data['end_date'] = data['end_date'].apply(fix_date)
+
+# 计算中间日期作为代表时间点
+data['middle_date'] = data.apply(lambda row: row['start_date'] + ((row['end_date'] - row['start_date']) / 2), axis=1)
+
+# 将中间日期转换为 Unix 时间戳
+data['unix_time'] = data['middle_date'].apply(lambda x: int(x.timestamp()))
 
 # 转换为 GeoDataFrame
 geometry = gpd.points_from_xy(data['LONGITUDE'], data['LATITUDE'])
@@ -17,13 +47,44 @@ gdf = gpd.GeoDataFrame(data, geometry=geometry)
 # 提取所需列
 X = gdf[['MEAN_TEMP', 'CUMULATIVE_PRCP', 'MEAN_WDSP']].values
 y = gdf['MEAN_NDVI'].values
-coords = gdf[['longitude', 'latitude']].values
-time = gdf['time'].values
+coords = gdf[['LONGITUDE', 'LATITUDE']].values  # 注意这里应该是 LONGITUDE 和 LATITUDE
+
+# 检查数据是否有缺失值
+if np.isnan(X).any() or np.isnan(y).any() or np.isnan(coords).any():
+    print("Data contains missing values. Please handle them.")
+    exit(1)
+
+# 检查数据维度
+print(f"X shape: {X.shape}, type: {X.dtype}")
+print(f"y shape: {y.shape}, type: {y.dtype}")
+print(f"coords shape: {coords.shape}, type: {coords.dtype}")
 
 # 选择最优带宽
 selector = Sel_BW(coords, y, X)
 bw = selector.search()
 print(f'Optimal bandwidth: {bw}')
+
+
+# 调试 GWR 模型
+def debug_gwr(coords, y, X, bw):
+    model = GWR(coords, y, X, bw)
+    results = model.fit()
+    print(f"Model coefficients: {results.params}")
+    print(f"Model residuals: {results.resid_response}")
+
+    # 检查 betas 和 self.X[i] 的形状
+    for i in range(len(coords)):
+        betas = results.params[i]
+        x_i = X[i]
+        print(f"i: {i}, x_i shape: {x_i.shape}, betas shape: {betas.shape}")
+        predy = np.dot(x_i, betas)
+        print(f"Predicted value: {predy}")
+
+    return results
+
+
+# 调用调试函数
+results = debug_gwr(coords, y, X, bw)
 
 
 # 自定义 GTWR 模型

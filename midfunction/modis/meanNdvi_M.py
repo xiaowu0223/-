@@ -4,30 +4,8 @@ import rasterio
 import numpy as np
 from pyproj import Transformer
 
-# 读取气象站信息文件
-stations_file = r'D:\pyCharm\project\files\phenomena\station.csv'
-df = pd.read_csv(stations_file)
-
-# 确保STATION_ID列是字符串类型
-df['STATION_ID'] = df['STATION_ID'].astype(str)
-
-# 定义像元大小（250m x 250m）
-pixel_size = 250  # 米
-
-# 定义5km x 5km范围内的像元数量
-num_pixels = 10000 // pixel_size  # 5000米 / 250米 = 20个像元
-
-# 遍历所有的NDVI图像
-input_folder = r'F:\modisdata\MOD09GQ\re_5\ndviMVCten'
-output_folder = r'F:\modisdata\MOD09GQ\re_5\results'
-
-# 确保输出目录存在
-os.makedirs(output_folder, exist_ok=True)
-
-# 初始化每个气象站的结果字典
-station_results = {station_id: [] for station_id in df['STATION_ID']}
-
-def process_ndvi_file(ndvi_file, df, station_results):
+# 计算ndvi平均值，图像文件命名格式：mvc_2015-05_01-10.tif mvc_year-mouth_dstart-dend.tif
+def process_ndvi_file_10day(input_folder, ndvi_file, df, station_results, num_pixels, unit_number):
     with rasterio.open(os.path.join(input_folder, ndvi_file)) as src:
 
         # 获取图像的地理变换矩阵
@@ -112,20 +90,52 @@ def process_ndvi_file(ndvi_file, df, station_results):
                 'UNIT_NUMBER': unit_number  # 添加UNIT_NUMBER列
             })
 
-unit_number = 13  # 初始化单位编号计数器
-# 遍历所有的NDVI图像文件
-for ndvi_file in os.listdir(input_folder):
-    if ndvi_file.endswith(".tif"):
-        print(f"处理文件: {ndvi_file}")  # 打印文件名以确认格式
-        process_ndvi_file(ndvi_file, df, station_results)
-        unit_number+=1
+def process_ndvi_file_year(output_folder):
+    output_file= 1
 
-# 保存每个气象站的结果到单独的CSV文件
-for station_id, results in station_results.items():
-    if results:
-        result_df = pd.DataFrame(results)
-        station_name = df.loc[df['STATION_ID'] == station_id, 'NAME'].iloc[0]
-        output_file = os.path.join(output_folder, f"results_{station_name}.csv")
-        result_df.to_csv(output_file, index=False)
+def main():
+    # 读取气象站信息文件
+    stations_file = r'D:\pyCharm\project\files\phenomena\station.csv'
+    df = pd.read_csv(stations_file)
 
-print("处理完成，结果已保存到指定文件。")
+    # 确保STATION_ID列是字符串类型
+    df['STATION_ID'] = df['STATION_ID'].astype(str)
+
+    # 定义像元大小（250m x 250m）
+    pixel_size = 250  # 米
+    # 定义5km x 5km范围内的像元数量
+    num_pixels = 10000 // pixel_size  # 5000米 / 250米 = 20个像元
+
+    # 遍历所有的NDVI图像
+    input_folder = r'F:\modisdata\MOD09GQ\re_5\ndviMVCten'
+    output_folder = r'F:\modisdata\MOD09GQ\re_5\results_year'
+
+    # 确保输出目录存在
+    os.makedirs(output_folder, exist_ok=True)
+
+    # 初始化每个气象站的结果字典
+    station_results = {station_id: [] for station_id in df['STATION_ID']}
+
+    unit_number = 13  # 初始化单位编号计数器
+    # 遍历所有的NDVI图像文件
+    for ndvi_file in os.listdir(input_folder):
+        if ndvi_file.endswith(".tif"):
+            print(f"处理文件: {ndvi_file}")  # 打印文件名以确认格式
+            # process_ndvi_file_10day(input_folder, ndvi_file, df, station_results, num_pixels, unit_number)
+            process_ndvi_file_year(output_folder)
+            unit_number += 1
+            if unit_number > 27:
+                unit_number = 13
+
+    # 保存每个气象站的结果到单独的CSV文件
+    for station_id, results in station_results.items():
+        if results:
+            result_df = pd.DataFrame(results)
+            station_name = df.loc[df['STATION_ID'] == station_id, 'NAME'].iloc[0]
+            output_file = os.path.join(output_folder, f"results_{station_name}.csv")
+            result_df.to_csv(output_file, index=False)
+
+    print("处理完成，结果已保存到指定文件。")
+
+if __name__ == "__main__":
+    main()
