@@ -3,6 +3,19 @@ import pandas as pd
 import numpy as np
 import shutil
 
+def antoine_equation(T, A, B, C):
+    """ 使用安托万方程计算饱和蒸汽压 """
+    return 10 ** (A - B / (C + T))
+
+def calculate_vapor_pressure_from_dew_point(dew_point_celsius):
+    """ 使用露点温度计算实际蒸汽压 """
+    # 安托万方程参数（以水为例）
+    A = 8.07131
+    B = 1730.63
+    C = 233.426
+    # 计算饱和蒸汽压
+    vapor_pressure = antoine_equation(dew_point_celsius, A, B, C)
+    return vapor_pressure
 
 def process_csv(file_path, filename):
     # 尝试不同的编码格式
@@ -37,6 +50,9 @@ def process_csv(file_path, filename):
     # 将降水量单位从0.01英寸转换为毫米
     df['PRCP'] = df['PRCP'] * 0.254
 
+    # 计算实际蒸汽压
+    df['VAPOR_PRESSURE'] = df['DEWP'].apply(calculate_vapor_pressure_from_dew_point)
+
     # 计算年数据
     df['DATE'] = pd.to_datetime(df['DATE'])
     df.set_index('DATE', inplace=True)
@@ -47,6 +63,7 @@ def process_csv(file_path, filename):
         'MAX': 'max',  # 年最高温度
         'MIN': 'min',  # 年最低温度
         'PRCP': 'sum',  # 年累计降水量
+        'VAPOR_PRESSURE': 'mean',  # 平均蒸汽压
     }).reset_index()
 
     yearly_data.rename(columns={
@@ -55,7 +72,8 @@ def process_csv(file_path, filename):
         'WDSP': 'MEAN_WDSP',
         'MAX': 'MAX_TEMP',
         'MIN': 'MIN_TEMP',
-        'PRCP': 'TOTAL_PRCP',
+        'PRCP': 'CUMULATIVE_PRCP',
+        'VAPOR_PRESSURE': 'MEAN_VAPOR_PRESSURE'
     }, inplace=True)
 
     # 将 LATITUDE, LONGITUDE, ELEVATION 列添加到 yearly_data 中
@@ -85,6 +103,8 @@ def main():
                     for year, group in yearly_data.groupby('YEAR'):
                         output_file_path = os.path.join(output_dir, f'{year}_yearly_data.csv')
                         temp_file_path = os.path.join(output_dir, f'{year}_temp_yearly_data.csv')
+                        output_file_path = os.path.join(output_dir, f'yearly_data.csv')
+                        # temp_file_path = os.path.join(output_dir, f'temp_yearly_data.csv')
 
                         if os.path.exists(output_file_path):
                             existing_data = pd.read_csv(output_file_path)

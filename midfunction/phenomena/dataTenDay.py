@@ -119,8 +119,8 @@ def process_file(file_path):
         decadal_stats['YEAR'] = year
         decadal_stats['STATION_NAME'] = station_name
 
-        # 添加月份
-        decadal_stats['MONTH'] = month.start_time.month
+        # # 添加月份
+        # decadal_stats['MONTH'] = month.start_time.month
 
         # 添加单位数据编号
         decadal_stats['UNIT_NUMBER'] = range(unit_number, unit_number + len(decadal_stats))
