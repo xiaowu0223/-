@@ -90,9 +90,6 @@ def process_ndvi_file_10day(input_folder, ndvi_file, df, station_results, num_pi
                 'UNIT_NUMBER': unit_number  # 添加UNIT_NUMBER列
             })
 
-def process_ndvi_file_year(output_folder):
-    output_file= 1
-
 def main():
     # 读取气象站信息文件
     stations_file = r'D:\pyCharm\project\files\phenomena\station.csv'
@@ -121,8 +118,7 @@ def main():
     for ndvi_file in os.listdir(input_folder):
         if ndvi_file.endswith(".tif"):
             print(f"处理文件: {ndvi_file}")  # 打印文件名以确认格式
-            # process_ndvi_file_10day(input_folder, ndvi_file, df, station_results, num_pixels, unit_number)
-            process_ndvi_file_year(output_folder)
+            process_ndvi_file_10day(input_folder, ndvi_file, df, station_results, num_pixels, unit_number)
             unit_number += 1
             if unit_number > 27:
                 unit_number = 13
